@@ -18,6 +18,9 @@ import com.example.elderlauncher.ui.settings.PermissionSection
  * [AnnounceSection] / [ContactsSection] / [HomeRoleSection] / [PermissionSection]
  * 四个小块，各自持有自己的控件绑定与逻辑，互不影响，新增功能时不必再往本类堆代码。
  *
+ * 布局用常规 UI 尺寸（styles.xml 的 Set* 样式），由子女代老人配置，追求扫读效率；
+ * 首页仍保持老人化大字号，两者刻意区分。控件 id 未变，故本类逻辑不受排版调整影响。
+ *
  * 对外保留若干 internal 方法作为薄委托入口（既有单元测试直接驱动这些方法），
  * 签名与行为与原单体实现完全一致。
  */

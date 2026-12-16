@@ -67,9 +67,11 @@ object VideoCallManager {
         stateDetail = ""
         // 先初始化 TUICallKit 单例（登录成功后具备来电能力）
         val kit = TUICallKit.createInstance(app)
-        // 老人桌面：来电直接全屏显示，不走顶部小横幅（横幅按钮小、易错过）。
-        // 关闭后前台来电直接拉起 CallActivity 全屏大按钮界面，老人一眼可见、一键接听。
-        kit.enableIncomingBanner(false)
+        // 来电横幅保持默认开启：SDK 在「App 退到后台」时只响铃、回到前台再由
+        // restoreIncomingUIIfNeeded 补弹全屏界面。若全局关掉横幅，后台来电会走
+        // startActivity，被 Android 10+ 的后台启动限制拦截 —— 表现为「毫无反应」。
+        // 前台来电改为直接全屏大按钮的逻辑在 SDK 的 CallLauncher.showForegroundIncoming 中处理。
+        @Suppress("UNUSED_VARIABLE") val keepKit = kit
         LoginStore.shared.login(app, sdkAppId, userId, userSig, object : CompletionHandler {
             override fun onSuccess() {
                 loggedIn = true
@@ -88,8 +90,6 @@ object VideoCallManager {
                 Log.e(TAG, "login failed: $code $desc")
             }
         })
-        // kit 变量保留引用，避免被优化；真正使用在 call() 里再次 createInstance（单例）
-        @Suppress("UNUSED_VARIABLE") val keepKit = kit
     }
 
     fun isLoggedIn(): Boolean = loggedIn

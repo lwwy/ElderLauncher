@@ -382,11 +382,10 @@ internal object CallLauncher {
     }
 
     private fun showForegroundIncoming() {
-        if (CallKitConfig.shared.enableIncomingBanner) {
-            showIncomingBanner()
-        } else {
-            showCallViewIfNeeded()
-        }
+        // 老人桌面定制：前台来电一律直接全屏（大头像 + 88dp 接听/挂断大按钮），
+        // 不走顶部小横幅——横幅按钮小、易被老人错过。后台/锁屏仍由 routeIncoming
+        // 走响铃或全屏分支，回到前台时 restoreIncomingUIIfNeeded 也会走到这里补弹全屏。
+        showCallViewIfNeeded()
     }
 
     private fun restoreIncomingUIIfNeeded() {

@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置页：六个分区（桌面入口 / 常用联系人 / 语音播报 / 视频通话状态 / 权限与保活 / 默认应用 / 日志与诊断）。
-  分区标题、说明小字、卡片外观都收敛到 styles.xml 的语义样式，
-  这里只保留结构和内容，改样式不用逐处改布局。
+  设置页：由子女代老人配置，使用常规 UI 尺寸（styles.xml 的 Set* 样式），
+  追求一屏多信息、扫读效率高。与首页/联系人编辑的老人化大字号刻意区分。
+
+  分区按优先级从上到下：
+    1) 视频通话状态 —— 当前核心功能，也是来电问题的第一排障入口
+    2) 权限与保活 —— 直接决定能否收到来电（自启动/后台/通知）
+    3) 常用联系人 —— 配置电话与视频账号
+    4) 桌面入口 —— 隐藏/恢复设置齿轮
+    5) 语音播报 —— 低电量播报与提示音
+    6) 默认应用 —— 设为/恢复系统桌面
+    7) 日志与诊断 —— 排障兜底，放最后
+  所有控件 id 保持不变，Activity 绑定逻辑无需改动。
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -13,73 +22,87 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="24dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:padding="8dp"
+            android:padding="4dp"
             android:text="@string/settings_title"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="@dimen/textTitle"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
-        <!-- 零、桌面入口：隐藏/恢复首页右上角齿轮（隐藏后仍可连点时间 5 下进入设置） -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/set_home_title" />
-
-        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/set_hide_settings"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="@dimen/textSubtitle" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/swHideSettings"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/set_hide_settings_tip" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 一、常用联系人 -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/set_fav_title" />
-
-        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
-
+        <!-- 一、视频通话状态：核心功能 + 来电问题第一排障入口 -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/section_video_call" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
                 <TextView
-                    style="@style/HintText"
-                    android:text="@string/set_fav_tip" />
+                    android:id="@+id/tvVideoCallStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/video_status_checking"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
+                <TextView
+                    android:id="@+id/tvVideoCallDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVideoRelogin"
+                    style="@style/SetButtonOutlined"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/video_relogin" />
+
+                <TextView style="@style/SetHint" android:text="@string/video_status_tip" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 二、权限与保活：直接决定能否收到来电（国产 ROM 必配） -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/section_permission" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAutostart"
+                    style="@style/SetButton"
+                    android:text="@string/btn_autostart" />
+                <TextView style="@style/SetHint" android:text="@string/autostart_tip" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBattery"
+                    style="@style/SetButton"
+                    android:text="@string/btn_battery" />
+                <TextView style="@style/SetHint" android:text="@string/battery_tip" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 三、常用联系人 -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/set_fav_title" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView style="@style/SetHint" android:text="@string/set_fav_tip" />
                 <LinearLayout
                     android:id="@+id/favContainer"
                     android:layout_width="match_parent"
@@ -88,15 +111,28 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 二、语音播报（来电播报功能已按隐私要求整体下架，本区仅保留低电量播报） -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/section_announce" />
+        <!-- 四、桌面入口：隐藏/恢复首页右上角齿轮（隐藏后仍可连点时间 5 下进入） -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/set_home_title" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="4dp">
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/SettingsCard"
-            app:contentPadding="4dp">
+                <TextView style="@style/SetRowLabel" android:text="@string/set_hide_settings" />
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/swHideSettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+            <TextView style="@style/SetHint" android:text="@string/set_hide_settings_tip" />
+        </com.google.android.material.card.MaterialCardView>
 
+        <!-- 五、语音播报（来电播报已下架，本区仅保留低电量播报） -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/section_announce" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -106,23 +142,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="12dp">
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/set_lowbattery"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="@dimen/textSubtitle" />
+                        style="@style/SetRowLabel"
+                        android:text="@string/set_lowbattery" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnTestLow"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
+                        android:minHeight="40dp"
+                        android:textSize="13sp"
+                        android:layout_marginEnd="6dp"
                         android:text="@string/btn_test" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -131,168 +164,68 @@
                         android:layout_height="wrap_content" />
                 </LinearLayout>
 
-                <!-- 「提示音」是「低电量播报」的二级设置，不是并列的第三项。
-                     左侧 2dp 引导竖线 + 整体再缩进 16dp 表达从属关系；
-                     标签降为 18sp 灰色并与当前音源合并成一行，不再占用一个大标题。 -->
+                <!-- 提示音：低电量播报的二级设置 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="12dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/tone_subsection_guide"
                     android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="0dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="4dp">
+                    android:paddingStart="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="2dp">
 
-                    <!-- 标签与当前音源同一行；长文件名单行省略，不挤压下方按钮 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <TextView
-                            style="@style/SubItemLabel"
-                            android:text="@string/set_low_tone" />
-
+                        <TextView style="@style/SetSubLabel" android:text="@string/set_low_tone" />
                         <TextView
                             android:id="@+id/tvLowToneStatus"
-                            style="@style/SubItemStatus"
+                            style="@style/SetSubStatus"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
                             android:layout_weight="1"
+                            android:layout_marginStart="10dp"
                             android:text="@string/low_tone_status_system" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
+                        android:layout_marginTop="4dp"
                         android:orientation="horizontal">
 
-                        <!-- 主操作：描边按钮 + 默认主色文字 -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPickTone"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="@dimen/touchTarget"
+                            android:minHeight="40dp"
+                            android:textSize="13sp"
                             android:text="@string/btn_pick_tone" />
 
-                        <!-- 次要操作：同样用描边按钮，保证一眼看得出是可点的按钮；
-                             文字改用降权的次级色与主按钮区分主次，
-                             禁用态（未选择自定义音频）由颜色状态列表自动淡化 -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnResetTone"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:minHeight="40dp"
+                            android:textSize="13sp"
                             android:layout_marginStart="8dp"
-                            android:minHeight="@dimen/touchTarget"
                             android:textColor="@color/tone_secondary_text"
                             android:text="@string/btn_reset_tone" />
                     </LinearLayout>
 
-                    <TextView
-                        style="@style/HintText"
-                        android:text="@string/low_tone_tip" />
+                    <TextView style="@style/SetHint" android:text="@string/low_tone_tip" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 三、视频通话状态：看护人排查用，显示当前是否已登录腾讯云（登录成功才能接听来电） -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/section_video_call" />
-
-        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <TextView
-                    android:id="@+id/tvVideoCallStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/video_status_checking"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="@dimen/textSubtitle"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvVideoCallDetail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/textBody" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnVideoRelogin"
-                    style="@style/BigButton.Outlined"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/video_relogin" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/video_status_tip" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 四、权限与保活 -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/section_permission" />
-
-        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAutostart"
-                    style="@style/BigButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/btn_autostart" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/autostart_tip" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnBattery"
-                    style="@style/BigButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/btn_battery" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/battery_tip" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 五、默认应用 -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/section_default" />
-
-        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
-
+        <!-- 六、默认应用 -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/section_default" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -300,36 +233,21 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDefault"
-                    style="@style/BigButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/SetButton"
                     android:text="@string/set_default_launcher" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/set_default_tip" />
+                <TextView style="@style/SetHint" android:text="@string/set_default_tip" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRestoreHome"
-                    style="@style/BigButton.Outlined"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    style="@style/SetButtonOutlined"
                     android:text="@string/restore_system_home" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/restore_system_home_tip" />
+                <TextView style="@style/SetHint" android:text="@string/restore_system_home_tip" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 六、日志与诊断 -->
-        <TextView
-            style="@style/SectionTitle"
-            android:text="@string/section_diagnostic" />
-
-        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
-
+        <!-- 七、日志与诊断（排障兜底，放最后） -->
+        <TextView style="@style/SetSectionTitle" android:text="@string/section_diagnostic" />
+        <com.google.android.material.card.MaterialCardView style="@style/SetCard">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -337,19 +255,11 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExportLog"
-                    style="@style/BigButton.Outlined"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/SetButtonOutlined"
                     android:text="@string/export_log" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:text="@string/export_log_tip" />
+                <TextView style="@style/SetHint" android:text="@string/export_log_tip" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="24dp" />
     </LinearLayout>
 </ScrollView>
