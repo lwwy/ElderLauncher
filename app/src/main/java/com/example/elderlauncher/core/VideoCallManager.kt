@@ -37,6 +37,15 @@ object VideoCallManager {
     @Volatile
     private var listenerRegistered = false
 
+    /** 登录状态，供设置页展示。UI 状态与内部 [loggedIn] 分开，避免展示层误改业务标志。 */
+    enum class State { NOT_CONFIGURED, LOGGING_IN, LOGGED_IN, FAILED }
+
+    @Volatile
+    private var state: State = State.LOGGING_IN
+
+    @Volatile
+    private var stateDetail: String = ""
+
     /** 在 ElderApp.onCreate 中调用。登录是异步的，成功回调里注册来电监听。 */
     fun login(context: Context) {
         val app = context.applicationContext
@@ -47,16 +56,22 @@ object VideoCallManager {
 
         if (userSig.isBlank()) {
             // 未配置 userSig 时只记录，不崩溃：保证没填凭证也能装、能编译、能进桌面。
+            state = State.NOT_CONFIGURED
+            stateDetail = ""
             Log.w(TAG, "userSig 未配置（local.properties 的 video.call.sig），跳过登录；来电/呼叫不可用")
             CrashLogger.trace("视频通话跳过登录：userSig 未配置")
             return
         }
 
+        state = State.LOGGING_IN
+        stateDetail = ""
         // 先初始化 TUICallKit 单例（登录成功后具备来电能力）
         val kit = TUICallKit.createInstance(app)
         LoginStore.shared.login(app, sdkAppId, userId, userSig, object : CompletionHandler {
             override fun onSuccess() {
                 loggedIn = true
+                state = State.LOGGED_IN
+                stateDetail = userId
                 registerIncomingListener()
                 CrashLogger.trace("视频通话登录成功 userId=$userId")
                 Log.i(TAG, "login success")
@@ -64,6 +79,8 @@ object VideoCallManager {
 
             override fun onFailure(code: Int, desc: String) {
                 loggedIn = false
+                state = State.FAILED
+                stateDetail = "$code $desc"
                 CrashLogger.trace("视频通话登录失败 code=$code desc=$desc")
                 Log.e(TAG, "login failed: $code $desc")
             }
@@ -73,6 +90,18 @@ object VideoCallManager {
     }
 
     fun isLoggedIn(): Boolean = loggedIn
+
+    /** 当前登录状态（供设置页刷新显示）。 */
+    fun getState(): State = state
+
+    /** 最近一次失败原因，仅失败态有意义。 */
+    fun getStateDetail(): String = stateDetail
+
+    /** 设置页「重新登录」按钮：用已保存的 Application Context 重新发起登录。 */
+    fun retryLogin() {
+        val ctx = appContextForTts ?: return
+        login(ctx)
+    }
 
     /**
      * 发起视频通话。targetUserId 一般是桌面联系人的「电话」字段（见类注释约定）。

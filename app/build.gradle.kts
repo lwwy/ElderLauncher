@@ -13,7 +13,7 @@ val callPropsFile = rootProject.file("local.properties")
 if (callPropsFile.exists()) {
     callPropsFile.inputStream().use { callProps.load(it) }
 }
-val callUserId = callProps.getProperty("video.call.userid", "elder_001")
+val callUserId = callProps.getProperty("video.call.userid", "elder1")
 val callUserSig = callProps.getProperty("video.call.sig", "")
 
 android {

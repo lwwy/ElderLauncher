@@ -127,4 +127,15 @@
     <string name="call_type_title">给%1$s打电话</string>
     <string name="call_type_voice">📞 打电话</string>
     <string name="call_type_video">📹 视频通话</string>
+    <!-- 设置页：视频通话登录状态（看护人排查用） -->
+    <string name="section_video_call">视频通话状态</string>
+    <string name="video_status_checking">✅ 正在检查…</string>
+    <string name="video_status_ok">✅ 已就绪，可以接听视频电话</string>
+    <string name="video_status_not_config">⚠️ 未配置，无法接听视频电话</string>
+    <string name="video_status_failed">❌ 登录失败，暂不能接听</string>
+    <string name="video_status_detail_ok">账号：%1$s</string>
+    <string name="video_status_detail_not_config">请联系家人完成视频通话配置</string>
+    <string name="video_status_detail_failed">失败原因：%1$s</string>
+    <string name="video_relogin">重新登录</string>
+    <string name="video_status_tip">这里显示绿色「已就绪」时，家人才打得进视频电话。若显示失败，点上方「重新登录」重试；仍不行请联系家人。</string>
 </resources>

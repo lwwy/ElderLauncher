@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置页：五个分区（桌面入口 / 常用联系人 / 语音播报 / 权限与保活 / 默认应用 / 日志与诊断）。
+  设置页：六个分区（桌面入口 / 常用联系人 / 语音播报 / 视频通话状态 / 权限与保活 / 默认应用 / 日志与诊断）。
   分区标题、说明小字、卡片外观都收敛到 styles.xml 的语义样式，
   这里只保留结构和内容，改样式不用逐处改布局。
 -->
@@ -205,7 +205,51 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 三、权限与保活 -->
+        <!-- 三、视频通话状态：看护人排查用，显示当前是否已登录腾讯云（登录成功才能接听来电） -->
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/section_video_call" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/SettingsCard">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/tvVideoCallStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/video_status_checking"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="@dimen/textSubtitle"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvVideoCallDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="@dimen/textBody" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVideoRelogin"
+                    style="@style/BigButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/video_relogin" />
+
+                <TextView
+                    style="@style/HintText"
+                    android:text="@string/video_status_tip" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 四、权限与保活 -->
         <TextView
             style="@style/SectionTitle"
             android:text="@string/section_permission" />
@@ -242,7 +286,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 四、默认应用 -->
+        <!-- 五、默认应用 -->
         <TextView
             style="@style/SectionTitle"
             android:text="@string/section_default" />
@@ -279,7 +323,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 五、日志与诊断 -->
+        <!-- 六、日志与诊断 -->
         <TextView
             style="@style/SectionTitle"
             android:text="@string/section_diagnostic" />

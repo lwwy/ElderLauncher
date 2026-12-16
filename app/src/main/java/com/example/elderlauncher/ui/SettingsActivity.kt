@@ -4,8 +4,10 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import android.widget.TextView
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.HomeRole
+import com.example.elderlauncher.core.VideoCallManager
 import com.example.elderlauncher.ui.settings.AnnounceSection
 import com.example.elderlauncher.ui.settings.ContactsSection
 import com.example.elderlauncher.ui.settings.HomeRoleSection
@@ -44,6 +46,38 @@ class SettingsActivity : AppCompatActivity() {
         contacts.buildRows()
         homeRole.bind()
         permission.bind()
+
+        // 视频通话状态：显示是否已登录（决定能否接听来电），失败时可点按钮重试
+        findViewById<android.view.View>(R.id.btnVideoRelogin).setOnClickListener {
+            VideoCallManager.retryLogin()
+            // 登录是异步的，稍等片刻再刷新显示结果
+            it.postDelayed({ refreshVideoCallStatus() }, 1500)
+        }
+        refreshVideoCallStatus()
+    }
+
+    /** 根据 VideoCallManager 当前状态刷新设置页的视频通话状态卡片。 */
+    private fun refreshVideoCallStatus() {
+        val statusView = findViewById<TextView>(R.id.tvVideoCallStatus)
+        val detailView = findViewById<TextView>(R.id.tvVideoCallDetail)
+        when (VideoCallManager.getState()) {
+            VideoCallManager.State.LOGGED_IN -> {
+                statusView.setText(R.string.video_status_ok)
+                detailView.text = getString(R.string.video_status_detail_ok, VideoCallManager.getStateDetail())
+            }
+            VideoCallManager.State.LOGGING_IN -> {
+                statusView.setText(R.string.video_status_checking)
+                detailView.text = ""
+            }
+            VideoCallManager.State.NOT_CONFIGURED -> {
+                statusView.setText(R.string.video_status_not_config)
+                detailView.setText(R.string.video_status_detail_not_config)
+            }
+            VideoCallManager.State.FAILED -> {
+                statusView.setText(R.string.video_status_failed)
+                detailView.text = getString(R.string.video_status_detail_failed, VideoCallManager.getStateDetail())
+            }
+        }
     }
 
     /** 触发 SAF 选文件；无可用文件管理器时给明确提示，不静默失败 */
@@ -60,6 +94,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         contacts.buildRows()
         homeRole.onResume()
+        refreshVideoCallStatus()
     }
 
     // ------------------------------------------------------------------
