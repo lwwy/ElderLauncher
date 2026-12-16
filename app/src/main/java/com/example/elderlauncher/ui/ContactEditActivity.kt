@@ -89,6 +89,7 @@ open class ContactEditActivity : AppCompatActivity() {
         hasExisting = c != null
         findViewById<TextInputEditText>(R.id.etName).setText(c?.name ?: "")
         findViewById<TextInputEditText>(R.id.etPhone).setText(c?.phone ?: "")
+        findViewById<TextInputEditText>(R.id.etVideoUserId).setText(c?.videoUserId ?: "")
         findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.swVideoEnabled)
             .isChecked = c?.videoEnabled ?: false
         loadAvatarPreview()
@@ -201,10 +202,11 @@ open class ContactEditActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.contact_empty_phone, Toast.LENGTH_SHORT).show()
             return
         }
+        val videoUserId = findViewById<TextInputEditText>(R.id.etVideoUserId).text.toString().trim()
         val videoEnabled = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
             R.id.swVideoEnabled
         ).isChecked
-        LocalContacts.set(this, slot, LocalContacts.Contact(name, phone, videoEnabled))
+        LocalContacts.set(this, slot, LocalContacts.Contact(name, phone, videoEnabled, videoUserId))
         Toast.makeText(this, R.string.contact_saved, Toast.LENGTH_SHORT).show()
         finish()
     }

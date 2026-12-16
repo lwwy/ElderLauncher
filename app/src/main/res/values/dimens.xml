@@ -25,6 +25,10 @@
     <dimen name="cornerMedium">12dp</dimen>
     <dimen name="cornerLarge">16dp</dimen>
 
+    <!-- 桌面联系人卡片高度：接近正方形（宽度随屏自适应约 160~186dp），
+         下方容器不再撑满整屏，底部自然留白，对齐适老化桌面的视觉比例。 -->
+    <dimen name="contactCardSize">160dp</dimen>
+
     <!-- 无障碍最小触摸目标（M3 规范 48dp） -->
     <dimen name="touchTarget">48dp</dimen>
 </resources>

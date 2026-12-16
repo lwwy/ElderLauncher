@@ -99,14 +99,12 @@
     <LinearLayout
         android:orientation="vertical"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="wrap_content">
 
         <LinearLayout
             android:orientation="horizontal"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="@dimen/contactCardSize">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardContact1"
@@ -210,8 +208,7 @@
         <LinearLayout
             android:orientation="horizontal"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="@dimen/contactCardSize"
             android:layout_marginTop="12dp">
 
             <com.google.android.material.card.MaterialCardView

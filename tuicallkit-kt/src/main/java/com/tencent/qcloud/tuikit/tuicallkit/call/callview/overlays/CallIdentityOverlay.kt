@@ -280,7 +280,7 @@ internal class CallIdentityOverlay(
             }
         }
 
-        nameLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+        nameLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
         nameLabel.setTextColor(ContextCompat.getColor(context, android.R.color.white))
         nameLabel.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         nameLabel.gravity = Gravity.CENTER
@@ -409,7 +409,7 @@ internal class CallIdentityOverlay(
             }
             if (tinted) {
                 icon.setColorFilter(ContextCompat.getColor(context, android.R.color.white))
-                addView(icon, LayoutParams(24.dp(context), 24.dp(context), Gravity.CENTER))
+                addView(icon, LayoutParams(34.dp(context), 34.dp(context), Gravity.CENTER))
             } else {
                 addView(icon, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             }
@@ -417,14 +417,14 @@ internal class CallIdentityOverlay(
         }
         val label = TextView(context).apply {
             setText(labelRes)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTextColor(ContextCompat.getColor(context, R.color.tuicallkit_incoming_action_text))
             gravity = Gravity.CENTER
         }
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            val buttonSize = 60.dp(context)
+            val buttonSize = 88.dp(context)
             addView(button, LinearLayout.LayoutParams(buttonSize, buttonSize))
             val labelParams = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
             labelParams.topMargin = 8.dp(context)
@@ -515,10 +515,10 @@ internal class CallIdentityOverlay(
 
     private companion object {
         const val CALLING_AVATAR_DP = 100
-        const val RINGING_AVATAR_DP = 96
+        const val RINGING_AVATAR_DP = 120
         const val CONNECTED_AVATAR_DP = 96
         const val RING_EXTRA_DP = 20
-        const val RINGING_SLOT_DP = 132
+        const val RINGING_SLOT_DP = 156
         const val CONNECTED_ANCHOR_OFFSET_DP = 82
         const val AVATAR_ABOVE_ANCHOR_DP = 18
         const val CALLING_NAME_OFFSET_DP = 56f

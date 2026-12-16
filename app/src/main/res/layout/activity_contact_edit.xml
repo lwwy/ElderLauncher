@@ -94,6 +94,22 @@
                 android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- 视频账号（子女登录 TUICallKit 用的 userId）：与电话号码分开存。
+             开启视频开关后，桌面点该联系人发起视频时用这个账号呼叫。 -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/contact_video_userid_hint"
+            android:layout_marginTop="12dp">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etVideoUserId"
+                android:inputType="text"
+                android:textSize="@dimen/textBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- 视频通话开关：看护人配置，默认关。开启后点桌面该联系人会弹
              「打电话/视频通话」二选一；关闭则保持老人熟悉的一键拨号。 -->
         <com.google.android.material.materialswitch.MaterialSwitch

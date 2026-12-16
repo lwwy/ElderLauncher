@@ -67,6 +67,9 @@ object VideoCallManager {
         stateDetail = ""
         // 先初始化 TUICallKit 单例（登录成功后具备来电能力）
         val kit = TUICallKit.createInstance(app)
+        // 老人桌面：来电直接全屏显示，不走顶部小横幅（横幅按钮小、易错过）。
+        // 关闭后前台来电直接拉起 CallActivity 全屏大按钮界面，老人一眼可见、一键接听。
+        kit.enableIncomingBanner(false)
         LoginStore.shared.login(app, sdkAppId, userId, userSig, object : CompletionHandler {
             override fun onSuccess() {
                 loggedIn = true

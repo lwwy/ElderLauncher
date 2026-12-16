@@ -296,7 +296,7 @@ class HomeActivity : AppCompatActivity() {
         }
         val contact = LocalContacts.get(this, i)
         if (contact != null && contact.videoEnabled) {
-            showCallTypeChooser(contact.name, phone)
+            showCallTypeChooser(contact)
         } else {
             call(phone)
         }
@@ -304,31 +304,40 @@ class HomeActivity : AppCompatActivity() {
 
     /**
      * 视频二选一对话框：大字号按钮，照顾老人。
-     * 家庭自用约定：联系人的「电话」字段即对方登录 TUICallKit 用的 userId。
-     * 未登录（userSig 未配置）时视频项给出语音提示，不发生崩溃；打电话项始终可用。
+     * 纯电话用 [LocalContacts.Contact.phone]；视频用独立的 `videoUserId`（子女登录账号），
+     * 两者彻底分开，避免「电话号码 ≠ 登录账号」导致被叫 userID 无效（101002）。
+     * 未登录 / 未填视频账号时视频项给出语音提示，不发生崩溃；打电话项始终可用。
      */
-    private fun showCallTypeChooser(name: String, phone: String) {
+    private fun showCallTypeChooser(contact: LocalContacts.Contact) {
         val items = arrayOf(
             getString(R.string.call_type_voice),
             getString(R.string.call_type_video)
         )
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.call_type_title, name))
+            .setTitle(getString(R.string.call_type_title, contact.name))
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> call(phone)
-                    1 -> {
-                        if (!VideoCallManager.isLoggedIn()) {
-                            Toast.makeText(this, R.string.video_call_not_ready, Toast.LENGTH_LONG).show()
-                            TtsManager.speakNow(this, getString(R.string.video_call_not_ready))
-                        } else {
-                            VideoCallManager.call(this, phone)
-                        }
-                    }
+                    0 -> call(contact.phone)
+                    1 -> startVideoCall(contact)
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** 发起视频：先校验登录态与视频账号，任一不满足都给语音提示而非静默失败。 */
+    private fun startVideoCall(contact: LocalContacts.Contact) {
+        val hint = when {
+            !VideoCallManager.isLoggedIn() -> getString(R.string.video_call_not_ready)
+            contact.videoUserId.isBlank() -> getString(R.string.video_account_missing)
+            else -> null
+        }
+        if (hint != null) {
+            Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
+            TtsManager.speakNow(this, hint)
+            return
+        }
+        VideoCallManager.call(this, contact.videoUserId.trim())
     }
 
     private fun refreshContacts() {
