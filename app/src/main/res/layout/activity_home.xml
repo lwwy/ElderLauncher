@@ -302,19 +302,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 视频通话入口：横跨全宽的超大按钮，老人一眼可见、一按即用。
-         点击后从常用联系人里选人发起一对一视频通话（无摄像头自动降级语音）。 -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnVideoCall"
-        style="@style/BigButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:minHeight="72dp"
-        android:text="@string/video_call"
-        android:textSize="@dimen/textHeadline"
-        app:icon="@drawable/ic_videocam"
-        app:iconSize="36dp"
-        app:iconGravity="textStart"
-        app:iconPadding="16dp" />
+    <!-- 视频通话入口已改为「联系人编辑页 → 支持视频通话」开关：
+         开启后点该联系人卡片会弹「打电话/视频通话」二选一；关闭则保持一键拨号。
+         这样桌面保持极简，老人原有打电话习惯完全不变。 -->
 </LinearLayout>

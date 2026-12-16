@@ -219,15 +219,11 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 2x2 联系人卡片：仅点击已添加联系人 → 一键拨号
+        // 2x2 联系人卡片：点已添加联系人 → 按该联系人的「视频开关」分流
+        // （开关关=一键拨号保持原样；开关开=弹打电话/视频二选一）
         for (i in cardIds.indices) {
             val card = findViewById<android.view.View>(cardIds[i])
             card.setOnClickListener { onCardClick(i) }
-        }
-
-        // 视频通话大按钮：弹出常用联系人选择，点谁就向谁发起视频通话
-        findViewById<android.view.View>(R.id.btnVideoCall).setOnClickListener {
-            showVideoCallPicker()
         }
         CrashLogger.trace("点击事件绑定完成")
 
@@ -287,45 +283,49 @@ class HomeActivity : AppCompatActivity() {
             else View.VISIBLE
     }
 
+    /**
+     * 联系人卡片点击：按该联系人「支持视频通话」开关分流。
+     * - 开关关（默认）→ 一键拨普通电话，老人习惯完全不变；
+     * - 开关开 → 弹「打电话 / 视频通话」二选一大按钮对话框。
+     */
     private fun onCardClick(i: Int) {
         val phone = phones[i]
         if (phone.isNullOrEmpty()) {
             Toast.makeText(this, R.string.home_empty_hint, Toast.LENGTH_SHORT).show()
             return
         }
-        call(phone)
+        val contact = LocalContacts.get(this, i)
+        if (contact != null && contact.videoEnabled) {
+            showCallTypeChooser(contact.name, phone)
+        } else {
+            call(phone)
+        }
     }
 
     /**
-     * 视频通话联系人选择：列出已添加的常用联系人（大字号），点谁就向谁发起视频通话。
+     * 视频二选一对话框：大字号按钮，照顾老人。
      * 家庭自用约定：联系人的「电话」字段即对方登录 TUICallKit 用的 userId。
-     * 未登录（userSig 未配置）时给出语音提示，不发生崩溃。
+     * 未登录（userSig 未配置）时视频项给出语音提示，不发生崩溃；打电话项始终可用。
      */
-    private fun showVideoCallPicker() {
-        if (!VideoCallManager.isLoggedIn()) {
-            Toast.makeText(this, R.string.video_call_not_ready, Toast.LENGTH_LONG).show()
-            TtsManager.speakNow(this, getString(R.string.video_call_not_ready))
-            return
-        }
-        val entries = mutableListOf<LocalContacts.Contact>()
-        val labels = mutableListOf<String>()
-        for (i in 0 until LocalContacts.COUNT) {
-            val c = LocalContacts.get(this, i)
-            if (c != null && c.name.isNotEmpty() && c.phone.isNotEmpty()) {
-                entries.add(c)
-                labels.add(c.name)
-            }
-        }
-        if (entries.isEmpty()) {
-            Toast.makeText(this, R.string.video_call_no_contact, Toast.LENGTH_LONG).show()
-            TtsManager.speakNow(this, getString(R.string.video_call_no_contact))
-            return
-        }
+    private fun showCallTypeChooser(name: String, phone: String) {
+        val items = arrayOf(
+            getString(R.string.call_type_voice),
+            getString(R.string.call_type_video)
+        )
         AlertDialog.Builder(this)
-            .setTitle(R.string.video_call_pick)
-            .setItems(labels.toTypedArray()) { _, which ->
-                val target = entries[which]
-                VideoCallManager.call(this, target.phone)
+            .setTitle(getString(R.string.call_type_title, name))
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> call(phone)
+                    1 -> {
+                        if (!VideoCallManager.isLoggedIn()) {
+                            Toast.makeText(this, R.string.video_call_not_ready, Toast.LENGTH_LONG).show()
+                            TtsManager.speakNow(this, getString(R.string.video_call_not_ready))
+                        } else {
+                            VideoCallManager.call(this, phone)
+                        }
+                    }
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

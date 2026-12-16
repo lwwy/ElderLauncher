@@ -15,7 +15,15 @@ import org.json.JSONObject
 object LocalContacts {
     const val COUNT = 3
 
-    data class Contact(val name: String, val phone: String)
+    /**
+     * @param videoEnabled 该联系人是否开启「视频通话」。默认 false —— 未开启时点卡片仍是
+     * 原来的一键拨号，老人习惯不变；开启后点卡片弹「打电话/视频通话」二选一。
+     */
+    data class Contact(
+        val name: String,
+        val phone: String,
+        val videoEnabled: Boolean = false
+    )
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences("elder_prefs", Context.MODE_PRIVATE)
     private fun key(i: Int) = "contact_$i"
@@ -24,7 +32,12 @@ object LocalContacts {
         val s = sp(ctx).getString(key(i), null) ?: return null
         return try {
             val j = JSONObject(s)
-            Contact(j.optString("name").orEmpty(), j.optString("phone").orEmpty())
+            Contact(
+                name = j.optString("name").orEmpty(),
+                phone = j.optString("phone").orEmpty(),
+                // 旧版本 JSON 没有该字段，默认 false（保持老用户的一键拨号习惯）
+                videoEnabled = j.optBoolean("videoEnabled", false)
+            )
         } catch (_: Exception) { null }
     }
 
@@ -32,6 +45,7 @@ object LocalContacts {
         val j = JSONObject().apply {
             put("name", c.name)
             put("phone", c.phone)
+            put("videoEnabled", c.videoEnabled)
         }
         sp(ctx).edit().putString(key(i), j.toString()).apply()
     }

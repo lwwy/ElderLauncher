@@ -119,7 +119,12 @@
 
     <!-- 视频通话（腾讯云 TUICallKit） -->
     <string name="video_call">视频通话</string>
-    <string name="video_call_pick">选择和谁视频通话</string>
-    <string name="video_call_no_contact">还没有联系人，请让家人先在“设置 → 常用联系人”里添加</string>
     <string name="video_call_not_ready">视频通话还在配置中，请联系家人</string>
+    <!-- 联系人编辑页：视频通话开关（看护人配置，默认关） -->
+    <string name="contact_video_switch">支持视频通话</string>
+    <string name="contact_video_switch_tip">开启后，在桌面点这个联系人会让你选「打电话」或「视频通话」。不需要可保持关闭</string>
+    <!-- 桌面点联系人后的二选一对话框 -->
+    <string name="call_type_title">给%1$s打电话</string>
+    <string name="call_type_voice">📞 打电话</string>
+    <string name="call_type_video">📹 视频通话</string>
 </resources>
