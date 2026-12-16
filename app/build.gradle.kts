@@ -5,6 +5,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// ===== 视频通话（腾讯云 TUICallKit）本地配置 =====
+// SDKAppID 不敏感，直接写死；userId / userSig 属于身份凭证，从 local.properties 读取，
+// 该文件已被 .gitignore 排除，绝不进仓库。未配置时用占位值，仍可编译（真机需填真实 userSig）。
+val callProps = Properties()
+val callPropsFile = rootProject.file("local.properties")
+if (callPropsFile.exists()) {
+    callPropsFile.inputStream().use { callProps.load(it) }
+}
+val callUserId = callProps.getProperty("video.call.userid", "elder_001")
+val callUserSig = callProps.getProperty("video.call.sig", "")
+
 android {
     namespace = "com.example.elderlauncher"
     compileSdk = 34
@@ -15,6 +26,18 @@ android {
         targetSdk = 34
         versionCode = 31
         versionName = "1.2.17"
+
+        // 视频通话身份配置：SDKAppID 为你提供的 1600179368；
+        // userId/userSig 从本地 local.properties 读取（不进仓库）
+        buildConfigField("int", "CALL_SDK_APP_ID", "1600179368")
+        buildConfigField("String", "CALL_USER_ID", "\"$callUserId\"")
+        buildConfigField("String", "CALL_USER_SIG", "\"$callUserSig\"")
+
+        // TUICallKit/TRTC/IM 的 native so 默认含 5 种 ABI，包体可达 120MB。
+        // 老人机几乎都是 arm64-v8a 或 armeabi-v7a，只保留这两种可显著减小安装包。
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     // 签名密钥与密码放在仓库根目录的 keystore.properties（已被 .gitignore 排除，绝不提交）。
@@ -69,6 +92,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    // AGP 8 默认不生成 BuildConfig；视频通话需要用它读取本地注入的 userId/userSig
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {
@@ -77,6 +105,11 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.8.2")
     // Material Design 3（Material You）
     implementation("com.google.android.material:material:1.12.0")
+
+    // ===== 腾讯云 TUICallKit（一对一视频通话）=====
+    // 采用官方源码 module 集成：module 内部已对齐 TRTC/IM/CallEngine 版本，
+    // 无需手动拼凑 Maven 依赖（Maven 版 tuicallkit 的 POM 为空壳且 engine 版本线对不上）。
+    api(project(":tuicallkit-kt"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.11.1")

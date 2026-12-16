@@ -15,10 +15,12 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.CrashLogger
+import com.example.elderlauncher.core.VideoCallManager
 import com.example.elderlauncher.core.HomeRole
 import com.example.elderlauncher.core.LowBatteryAlarmScheduler
 import com.example.elderlauncher.core.LowBatteryAnnouncer
@@ -222,6 +224,11 @@ class HomeActivity : AppCompatActivity() {
             val card = findViewById<android.view.View>(cardIds[i])
             card.setOnClickListener { onCardClick(i) }
         }
+
+        // 视频通话大按钮：弹出常用联系人选择，点谁就向谁发起视频通话
+        findViewById<android.view.View>(R.id.btnVideoCall).setOnClickListener {
+            showVideoCallPicker()
+        }
         CrashLogger.trace("点击事件绑定完成")
 
         updateClock()
@@ -287,6 +294,41 @@ class HomeActivity : AppCompatActivity() {
             return
         }
         call(phone)
+    }
+
+    /**
+     * 视频通话联系人选择：列出已添加的常用联系人（大字号），点谁就向谁发起视频通话。
+     * 家庭自用约定：联系人的「电话」字段即对方登录 TUICallKit 用的 userId。
+     * 未登录（userSig 未配置）时给出语音提示，不发生崩溃。
+     */
+    private fun showVideoCallPicker() {
+        if (!VideoCallManager.isLoggedIn()) {
+            Toast.makeText(this, R.string.video_call_not_ready, Toast.LENGTH_LONG).show()
+            TtsManager.speakNow(this, getString(R.string.video_call_not_ready))
+            return
+        }
+        val entries = mutableListOf<LocalContacts.Contact>()
+        val labels = mutableListOf<String>()
+        for (i in 0 until LocalContacts.COUNT) {
+            val c = LocalContacts.get(this, i)
+            if (c != null && c.name.isNotEmpty() && c.phone.isNotEmpty()) {
+                entries.add(c)
+                labels.add(c.name)
+            }
+        }
+        if (entries.isEmpty()) {
+            Toast.makeText(this, R.string.video_call_no_contact, Toast.LENGTH_LONG).show()
+            TtsManager.speakNow(this, getString(R.string.video_call_no_contact))
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.video_call_pick)
+            .setItems(labels.toTypedArray()) { _, which ->
+                val target = entries[which]
+                VideoCallManager.call(this, target.phone)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun refreshContacts() {

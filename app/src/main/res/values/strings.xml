@@ -116,4 +116,10 @@
     <!-- 首页拦截返回键时的提示（不退出桌面，只给一句反馈） -->
     <string name="home_back_blocked">这已经是桌面首页了</string>
     <string name="call_perm_denied">未授予电话权限，已打开拨号盘，请按拨打键完成呼叫</string>
+
+    <!-- 视频通话（腾讯云 TUICallKit） -->
+    <string name="video_call">视频通话</string>
+    <string name="video_call_pick">选择和谁视频通话</string>
+    <string name="video_call_no_contact">还没有联系人，请让家人先在“设置 → 常用联系人”里添加</string>
+    <string name="video_call_not_ready">视频通话还在配置中，请联系家人</string>
 </resources>

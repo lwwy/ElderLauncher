@@ -302,9 +302,19 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 底部留白：把卡片区高度收一收（上下变小、左右不变），视觉更透气 -->
-    <View
+    <!-- 视频通话入口：横跨全宽的超大按钮，老人一眼可见、一按即用。
+         点击后从常用联系人里选人发起一对一视频通话（无摄像头自动降级语音）。 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnVideoCall"
+        style="@style/BigButton"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="0.56" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:minHeight="72dp"
+        android:text="@string/video_call"
+        android:textSize="@dimen/textHeadline"
+        app:icon="@drawable/ic_videocam"
+        app:iconSize="36dp"
+        app:iconGravity="textStart"
+        app:iconPadding="16dp" />
 </LinearLayout>

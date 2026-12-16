@@ -29,4 +29,12 @@ class ElderApp : Application() {
         // init 不写启动轨迹，避免每个无头进程都往 trace.log 刷屏。
         CrashLogger.init(base)
     }
+
+    override fun onCreate() {
+        super.onCreate()
+        // 视频通话：登录后才能接听来电。登录在 Application 阶段发起，
+        // 这样即使桌面 Activity 未启动（被 system 拉起 / 杀进程后），也能收到来电。
+        // 无头进程（闹钟/开机广播）同样会走这里，登录是幂等且轻量的，不影响原有逻辑。
+        VideoCallManager.login(this)
+    }
 }

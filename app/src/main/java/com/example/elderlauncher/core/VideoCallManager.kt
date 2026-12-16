@@ -1,0 +1,141 @@
+package com.example.elderlauncher.core
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.util.Log
+import com.example.elderlauncher.BuildConfig
+import com.tencent.qcloud.tuikit.tuicallkit.TUICallKit
+import io.trtc.tuikit.atomicxcore.api.CompletionHandler
+import io.trtc.tuikit.atomicxcore.api.call.CallListener
+import io.trtc.tuikit.atomicxcore.api.call.CallMediaType
+import io.trtc.tuikit.atomicxcore.api.call.CallStore
+import io.trtc.tuikit.atomicxcore.api.login.LoginStore
+
+/**
+ * 视频通话统一入口（腾讯云 TUICallKit，源码 module 集成）。
+ *
+ * 职责：
+ * 1. [login] 在 Application 启动时登录 TUICallKit（登录成功才能收来电）。
+ * 2. [call] 由桌面大按钮触发，向指定 userId 发起视频通话；无摄像头设备降级为语音。
+ * 3. 注册 [CallListener]，来电时用本地 TTS 播报"XX 打来视频电话"，照顾不看屏幕的老人。
+ *
+ * 约定（家庭自用）：
+ * - SDKAppID 固定为 [BuildConfig.CALL_SDK_APP_ID]（1600179368），两端必须一致。
+ * - 本端 userId = BuildConfig.CALL_USER_ID；对端子女用另一个 userId 登录同一 SDKAppID。
+ * - 老人桌面联系人「电话」字段即对方的 userId：点某联系人视频呼叫，就是 call(该字段)。
+ *   因此家人之间要约定：老人存的"电话"填对方登录用的 userId（可用手机号）。
+ * - userSig 从 local.properties 读取（不进仓库）；正式上线务必改为服务端签发，
+ *   切勿把 SDKSecretKey 或本地签发逻辑打进包里。
+ */
+object VideoCallManager {
+
+    private const val TAG = "VideoCallManager"
+
+    @Volatile
+    private var loggedIn = false
+
+    @Volatile
+    private var listenerRegistered = false
+
+    /** 在 ElderApp.onCreate 中调用。登录是异步的，成功回调里注册来电监听。 */
+    fun login(context: Context) {
+        val app = context.applicationContext
+        attachContext(app)
+        val sdkAppId = BuildConfig.CALL_SDK_APP_ID
+        val userId = BuildConfig.CALL_USER_ID
+        val userSig = BuildConfig.CALL_USER_SIG
+
+        if (userSig.isBlank()) {
+            // 未配置 userSig 时只记录，不崩溃：保证没填凭证也能装、能编译、能进桌面。
+            Log.w(TAG, "userSig 未配置（local.properties 的 video.call.sig），跳过登录；来电/呼叫不可用")
+            CrashLogger.trace("视频通话跳过登录：userSig 未配置")
+            return
+        }
+
+        // 先初始化 TUICallKit 单例（登录成功后具备来电能力）
+        val kit = TUICallKit.createInstance(app)
+        LoginStore.shared.login(app, sdkAppId, userId, userSig, object : CompletionHandler {
+            override fun onSuccess() {
+                loggedIn = true
+                registerIncomingListener()
+                CrashLogger.trace("视频通话登录成功 userId=$userId")
+                Log.i(TAG, "login success")
+            }
+
+            override fun onFailure(code: Int, desc: String) {
+                loggedIn = false
+                CrashLogger.trace("视频通话登录失败 code=$code desc=$desc")
+                Log.e(TAG, "login failed: $code $desc")
+            }
+        })
+        // kit 变量保留引用，避免被优化；真正使用在 call() 里再次 createInstance（单例）
+        @Suppress("UNUSED_VARIABLE") val keepKit = kit
+    }
+
+    fun isLoggedIn(): Boolean = loggedIn
+
+    /**
+     * 发起视频通话。targetUserId 一般是桌面联系人的「电话」字段（见类注释约定）。
+     * 权限（相机/麦克风）由 TUICallKit.calls 内部自动申请，这里无需重复申请。
+     */
+    fun call(context: Context, targetUserId: String) {
+        if (targetUserId.isBlank()) {
+            TtsManager.speakNow(context, "没有选择联系人")
+            return
+        }
+        if (!loggedIn) {
+            // 未登录（多为 userSig 未配置）：给老人一句语音提示，而不是静默失败。
+            TtsManager.speakNow(context, "视频通话还没有配置好，请联系家人")
+            CrashLogger.trace("视频通话发起失败：未登录")
+            return
+        }
+
+        val hasCamera = try {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        } catch (_: Exception) {
+            false
+        }
+        val mediaType = if (hasCamera) CallMediaType.Video else CallMediaType.Audio
+
+        val kit = TUICallKit.createInstance(context.applicationContext)
+        kit.calls(listOf(targetUserId), mediaType, null, object : CompletionHandler {
+            override fun onSuccess() {
+                CrashLogger.trace("视频通话发起成功 target=$targetUserId type=$mediaType")
+            }
+
+            override fun onFailure(code: Int, desc: String) {
+                CrashLogger.trace("视频通话发起失败 target=$targetUserId code=$code desc=$desc")
+                TtsManager.speakNow(context, "电话没有打通，请稍后再试")
+            }
+        })
+    }
+
+    /** 注册来电监听：来电时用 TTS 播报，照顾可能没看屏幕的老人。 */
+    private fun registerIncomingListener() {
+        if (listenerRegistered) return
+        try {
+            CallStore.shared.addListener(object : CallListener() {
+                override fun onCallReceived(inviterId: String, mediaType: CallMediaType, data: String) {
+                    super.onCallReceived(inviterId, mediaType, data)
+                    val what = if (mediaType == CallMediaType.Video) "视频电话" else "语音电话"
+                    val ctx = appContextForTts
+                    if (ctx != null) {
+                        TtsManager.speakNow(ctx, "${what}来电，请接听")
+                    }
+                }
+            })
+            listenerRegistered = true
+        } catch (e: Throwable) {
+            Log.w(TAG, "注册来电监听失败：${e.message}")
+        }
+    }
+
+    /** 来电回调里拿不到 Context，用静态持有 Application Context（不会泄漏）。 */
+    @Volatile
+    private var appContextForTts: Context? = null
+
+    /** 由 [login] 记录 Application Context，供来电 TTS 使用。 */
+    internal fun attachContext(context: Context) {
+        appContextForTts = context.applicationContext
+    }
+}
