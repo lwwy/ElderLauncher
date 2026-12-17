@@ -346,9 +346,17 @@
          不自定义 track/thumb 形状参数，尺寸/圆角/对勾图标全部由官方默认控制；
          颜色走 M3 主题语义色（本页主题已把 primary/onPrimary/outline/surfaceVariant 收敛为中性灰），
          所以呈现为官方标准的黑白灰开关，而不是走样的自定义形状。 -->
-    <!-- 设置页开关：完全走谷歌官方 MaterialSwitch（形状/配色/动效/未选中态都官方），
-         主题色已收敛为黑白灰所以官方配色即中性色；仅把点击波纹设为透明 -->
+    <!-- 设置页开关：谷歌官方 MaterialSwitch，四色精确对齐 opera-player 文档
+         (开: 深黑轨#16191C + 白滑块；关: 浅灰轨#E4E8EB + 中灰滑块#8A939B)。
+         等比缩放 0.85 把视觉从 52×32dp 缩到约 44×27dp（thumb 仍正圆不拉扁），
+         触摸区由官方 minHeight=48dp 保证，老人仍点得中。去涟漪、去描边、去对勾。 -->
     <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/settings_switch_thumb_tint</item>
+        <item name="trackTint">@color/settings_switch_track_tint</item>
+        <item name="trackDecorationTint">@color/settings_switch_track_deco_tint</item>
+        <item name="thumbIconTint">@color/settings_switch_thumb_icon_tint</item>
+        <item name="android:scaleX">0.85</item>
+        <item name="android:scaleY">0.85</item>
         <item name="rippleColor">@android:color/transparent</item>
     </style>
 
