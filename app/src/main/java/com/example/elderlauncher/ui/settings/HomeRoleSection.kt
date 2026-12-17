@@ -4,8 +4,8 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import com.example.elderlauncher.R
-import com.example.elderlauncher.ui.widget.StaticSwitch
 import com.example.elderlauncher.core.CrashLogger
 import com.example.elderlauncher.core.HomeRole
 import com.google.android.material.button.MaterialButton
@@ -25,7 +25,7 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
 
     /** 绑定隐藏入口开关、设为默认桌面、恢复系统桌面三个控件 */
     fun bind() {
-        val swHideSettings = activity.findViewById<StaticSwitch>(R.id.swHideSettings)
+        val swHideSettings = activity.findViewById<SwitchCompat>(R.id.swHideSettings)
         swHideSettings.isChecked = Prefs.enabled(activity, Prefs.HIDE_HOME_SETTINGS, false)
         swHideSettings.setOnCheckedChangeListener { _, v ->
             Prefs.set(activity, Prefs.HIDE_HOME_SETTINGS, v)

@@ -114,8 +114,9 @@
             <TextView
                 style="@style/SetListLabel"
                 android:text="@string/set_hide_settings" />
-            <com.example.elderlauncher.ui.widget.StaticSwitch
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swHideSettings"
+                style="@style/SetSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
@@ -134,8 +135,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:text="@string/btn_test" />
-            <com.example.elderlauncher.ui.widget.StaticSwitch
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swLow"
+                style="@style/SetSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>

@@ -346,7 +346,12 @@
          不自定义 track/thumb 形状参数，尺寸/圆角/对勾图标全部由官方默认控制；
          颜色走 M3 主题语义色（本页主题已把 primary/onPrimary/outline/surfaceVariant 收敛为中性灰），
          所以呈现为官方标准的黑白灰开关，而不是走样的自定义形状。 -->
-    <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
+    <!-- 设置页开关：谷歌官方 MaterialSwitch 官方形状与动效，仅用 tint 把配色改成黑白灰（去蓝） -->
+    <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/settings_switch_thumb_tint</item>
+        <item name="trackTint">@color/settings_switch_track_tint</item>
+        <item name="trackDecorationTint">@color/settings_switch_track_deco_tint</item>
+    </style>
 
     <!-- 列表行内的小文字按钮（测试/选提示音）：中性深灰，去蓝 -->
     <style name="SetTextButton" parent="Widget.Material3.Button.TextButton">
