@@ -60,7 +60,11 @@ internal class CallIdentityOverlay(
     private val othersColumn = LinearLayout(context)
     private val centerColumn = LinearLayout(context)
     private val identitySlot = View(context)
-    private val actionColumns = mutableListOf<Pair<View, Int>>()
+    // 全屏大色块来电界面（上挂断 / 下接听），替代原底部圆钮
+    private val ringingBlocks = mutableListOf<View>()
+    private val rejectBlock = FrameLayout(context)
+    private val acceptBlock = FrameLayout(context)
+    private val incomingNameLabel = TextView(context)
     private var avatarRadiusDp = AVATAR_RADIUS_DP
     private var avatarSize = 0
     private var nameOffsetDp = 0f
@@ -86,6 +90,7 @@ internal class CallIdentityOverlay(
 
     fun setName(name: String) {
         nameLabel.text = name
+        incomingNameLabel.text = name
     }
 
     fun setAvatar(bitmap: Bitmap) {
@@ -97,7 +102,8 @@ internal class CallIdentityOverlay(
         if (mode == Mode.Calling) {
             isVisible = false
         } else {
-            listOf(avatarRing, avatarImage, nameLabel).forEach { it.isVisible = false }
+            listOf(avatarRing, avatarImage, nameLabel, incomingNameLabel).forEach { it.isVisible = false }
+            ringingBlocks.forEach { it.isVisible = false }
         }
     }
 
@@ -115,7 +121,7 @@ internal class CallIdentityOverlay(
         val chrome = if (mode == Mode.Calling) {
             listOf(statusLabel)
         } else {
-            listOf(kickerLabel, othersColumn) + actionColumns.map { it.first }
+            listOf(kickerLabel, othersColumn, incomingNameLabel) + ringingBlocks
         }
         chrome.forEach { view ->
             view.animate().alpha(0f).setDuration(TRANSITION_MS).withEndAction {
@@ -218,11 +224,23 @@ internal class CallIdentityOverlay(
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         layoutIdentity()
-        val centerX = width / 2
-        for ((column, offsetDp) in actionColumns) {
-            val columnLeft = centerX + offsetDp.dp(context) - column.measuredWidth / 2
-            column.layout(columnLeft, column.top, columnLeft + column.measuredWidth, column.bottom)
-        }
+        layoutRingingBlocks()
+    }
+
+    /** 把上下两个大色块铺满全屏，各占 50% 高度。 */
+    private fun layoutRingingBlocks() {
+        if (mode != Mode.Ringing || ringingBlocks.isEmpty()) return
+        val half = height / 2
+        rejectBlock.layout(0, 0, width, half)
+        acceptBlock.layout(0, half, width, height)
+        // 姓名横幅叠在红色块顶部内侧
+        val nameH = incomingNameLabel.measuredHeight
+        incomingNameLabel.layout(
+            (width - incomingNameLabel.measuredWidth) / 2,
+            NAME_TOP_DP.dp(context),
+            (width + incomingNameLabel.measuredWidth) / 2,
+            NAME_TOP_DP.dp(context) + nameH
+        )
     }
 
     private fun restingAnchorY(): Float {
@@ -328,6 +346,8 @@ internal class CallIdentityOverlay(
             addView(PreviewShadeView(context), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
 
+        // 保留原有身份区（头像/姓名/类型/多人），用于 reload 数据绑定与接通动画；
+        // 它们会被随后添加的全屏大色块覆盖，因此不会出现在来电主界面上。
         kickerLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         kickerLabel.setTextColor(ContextCompat.getColor(context, R.color.tuicallkit_text_on_dark_secondary))
         kickerLabel.gravity = Gravity.CENTER
@@ -363,73 +383,73 @@ internal class CallIdentityOverlay(
         centerParams.marginStart = 28.dp(context)
         centerParams.marginEnd = 28.dp(context)
         addView(centerColumn, centerParams)
-        centerColumn.post { centerRingingColumn() }
 
         installIdentity(RINGING_AVATAR_DP, RINGING_NAME_OFFSET_DP)
 
-        val reject = makeActionColumn(
-            R.color.tuicallkit_call_red,
-            R.drawable.tuicallkit_icon_reject,
-            tinted = false,
-            R.string.tuicallkit_incoming_reject
+        // —— 全屏大色块来电界面（最后添加，覆盖上面的身份区）——
+        // 上半红色「挂断」、下半绿色「接听」，各占 50% 高度，与截图一致。
+        // 圆角：整个卡片外缘圆角，上下两块之间用一条细缝分隔。
+        configureBlock(
+            rejectBlock,
+            ContextCompat.getColor(context, R.color.tuicallkit_call_red),
+            topRounded = true
         ) { onReject?.invoke() }
-        val accept = makeActionColumn(
-            R.color.tuicallkit_call_green,
-            if (isVideo) R.drawable.tuicallkit_icon_video_glyph else R.drawable.tuicallkit_icon_accept,
-            tinted = isVideo,
-            R.string.tuicallkit_incoming_accept
+        configureBlock(
+            acceptBlock,
+            ContextCompat.getColor(context, R.color.tuicallkit_call_green),
+            topRounded = false
         ) { onAccept?.invoke() }
-        for ((column, offsetDp) in listOf(reject to -ACTION_OFFSET_DP, accept to ACTION_OFFSET_DP)) {
-            val params = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START)
-            params.bottomMargin = ACTION_BOTTOM_DP.dp(context) + bottomInset
-            addView(column, params)
-            actionColumns.add(column to offsetDp)
-        }
+        addView(rejectBlock, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(acceptBlock, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
-        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
-            bottomInset = maxOf(insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom, IOS_BOTTOM_SAFE_AREA_DP.dp(context))
-            for ((column, _) in actionColumns) {
-                (column.layoutParams as LayoutParams).bottomMargin = ACTION_BOTTOM_DP.dp(context) + bottomInset
-            }
-            requestLayout()
-            insets
-        }
+        // 来电人姓名：叠在红色块顶部，白字大号；来电时 setName 会写入
+        incomingNameLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+        incomingNameLabel.setTextColor(ContextCompat.getColor(context, android.R.color.white))
+        incomingNameLabel.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        incomingNameLabel.gravity = Gravity.CENTER
+        incomingNameLabel.maxLines = 1
+        incomingNameLabel.ellipsize = TextUtils.TruncateAt.END
+        addView(incomingNameLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+
+        ringingBlocks.add(rejectBlock)
+        ringingBlocks.add(acceptBlock)
     }
 
-    private fun makeActionColumn(colorRes: Int, iconRes: Int, tinted: Boolean, labelRes: Int, action: () -> Unit): LinearLayout {
-        val button = FrameLayout(context).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(ContextCompat.getColor(context, colorRes))
-            }
-            clipToOutline = true
-            val icon = ImageView(context).apply {
-                setImageResource(iconRes)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-            }
-            if (tinted) {
-                icon.setColorFilter(ContextCompat.getColor(context, android.R.color.white))
-                addView(icon, LayoutParams(34.dp(context), 34.dp(context), Gravity.CENTER))
+    /** 配置一个全宽大色块：纯色背景、顶部/底部圆角、按压缩放动效、点击回调。 */
+    private fun configureBlock(block: FrameLayout, color: Int, topRounded: Boolean, action: () -> Unit) {
+        val r = RADIUS.dp(context).toFloat()
+        block.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(color)
+            cornerRadii = if (topRounded) {
+                floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
             } else {
-                addView(icon, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+                floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
             }
-            setOnClickListener { action() }
         }
         val label = TextView(context).apply {
-            setText(labelRes)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            setTextColor(ContextCompat.getColor(context, R.color.tuicallkit_incoming_action_text))
+            text = context.getString(
+                if (topRounded) R.string.tuicallkit_incoming_reject else R.string.tuicallkit_incoming_accept
+            )
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
+            setTextColor(ContextCompat.getColor(context, android.R.color.white))
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER
         }
-        return LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            val buttonSize = 88.dp(context)
-            addView(button, LinearLayout.LayoutParams(buttonSize, buttonSize))
-            val labelParams = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
-            labelParams.topMargin = 8.dp(context)
-            addView(label, labelParams)
+        block.addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // 按压动效：按下缩小、抬起恢复，给出明确触摸反馈
+        block.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start()
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                }
+            }
+            false
         }
+        block.setOnClickListener { action() }
     }
 
     private fun centerRingingColumn() {
@@ -531,5 +551,8 @@ internal class CallIdentityOverlay(
         const val ACTION_BOTTOM_DP = 28
         const val RING_COLOR = 0x0AFFFFFF
         const val TRANSITION_MS = 250L
+        // 全屏大色块：卡片圆角半径与姓名横幅顶部距离
+        const val RADIUS = 40f
+        const val NAME_TOP_DP = 120
     }
 }

@@ -59,12 +59,9 @@ class SettingsActivity : AppCompatActivity() {
         homeRole.bind()
         permission.bind()
 
-        // 视频通话状态：显示是否已登录（决定能否接听来电），失败时可点按钮重试
-        findViewById<android.view.View>(R.id.btnVideoRelogin).setOnClickListener {
-            VideoCallManager.retryLogin()
-            // 登录是异步的，稍等片刻再刷新显示结果
-            it.postDelayed({ refreshVideoCallStatus() }, 1500)
-        }
+        // 视频通话状态：显示是否已登录（决定能否接听来电）。
+        // 已移除「重新登录」按钮：UserSig 编译期写死在包内，重试无法解决签名过期，
+        // 失败时由状态文案提示家人重新生成签名并安装，避免老人点了没反应。
         refreshVideoCallStatus()
     }
 

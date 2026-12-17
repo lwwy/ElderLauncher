@@ -42,6 +42,7 @@ import com.tencent.qcloud.tuikit.tuicallkit.common.dp
 import io.trtc.tuikit.atomicxcore.api.call.CallMediaType
 import io.trtc.tuikit.atomicxcore.api.call.CallParticipantStatus
 import io.trtc.tuikit.atomicxcore.api.call.CallStore
+import io.trtc.tuikit.atomicxcore.api.device.AudioRoute
 import io.trtc.tuikit.atomicxcore.api.device.DeviceStatus
 import io.trtc.tuikit.atomicxcore.api.device.DeviceStore
 import io.trtc.tuikit.atomicxcore.api.device.NetworkQuality
@@ -517,6 +518,14 @@ internal class CallView @JvmOverloads constructor(
 
     private fun handleConnected() {
         hasConnected = true
+        // 接听后自动开免提：像接电话一样，老人无需贴耳；稍作延时确保音频设备已就绪。
+        post {
+            try {
+                DeviceStore.shared().setAudioRoute(AudioRoute.SPEAKERPHONE)
+            } catch (_: Throwable) {
+                // 设备切换失败不影响通话本身，忽略
+            }
+        }
         refreshTranscriptVisibility()
         topBar.isVisible = true
         controlPanel.isVisible = true
