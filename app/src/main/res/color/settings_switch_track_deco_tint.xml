@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 轨道装饰（描边）设为透明，去掉默认的蓝色描边 -->
-    <item android:color="@android:color/transparent" />
-</selector>
