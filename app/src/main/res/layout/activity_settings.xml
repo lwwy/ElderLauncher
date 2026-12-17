@@ -121,6 +121,7 @@
                 android:text="@string/set_hide_settings" />
             <com.google.android.material.switchmaterial.SwitchMaterial
                 android:id="@+id/swHideSettings"
+                style="@style/SetSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
@@ -134,15 +135,14 @@
                 android:text="@string/set_lowbattery" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTestLow"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/SetTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:minHeight="40dp"
-                android:text="@string/btn_test"
-                android:textSize="13sp" />
+                android:text="@string/btn_test" />
             <com.google.android.material.switchmaterial.SwitchMaterial
                 android:id="@+id/swLow"
+                style="@style/SetSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
@@ -168,22 +168,17 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPickTone"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/SetTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
-                android:text="@string/btn_pick_tone"
-                android:textSize="13sp" />
+                android:text="@string/btn_pick_tone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnResetTone"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/SetTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
-                android:text="@string/btn_reset_tone"
-                android:textColor="@color/settingsTextSecondary"
-                android:textSize="13sp" />
+                android:text="@string/btn_reset_tone" />
         </LinearLayout>
 
         <!-- 六、默认应用 -->
@@ -206,6 +201,14 @@
             android:id="@+id/btnExportLog"
             style="@style/SetListButton"
             android:text="@string/export_log" />
+
+        <!-- 八、关于 -->
+        <View style="@style/SetListGap" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAbout"
+            style="@style/SetListButton"
+            android:text="@string/about_title" />
 
     </LinearLayout>
 </ScrollView>

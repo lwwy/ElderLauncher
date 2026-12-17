@@ -233,11 +233,24 @@
          设置页由子女代配，用白底黑字的常规手机 UI，与首页老人化大字号刻意区分。
          单独浅色主题：避免全局深色主题下「浅色字 + 深色底」导致文字看着重合。 -->
     <style name="Theme.ElderLauncher.Settings" parent="Theme.Material3.Light.NoActionBar">
+        <!-- 黑白灰：所有颜色角色都收敛到中性色，去掉蓝色/紫色强调 -->
         <item name="colorPrimary">@color/settingsBrand</item>
         <item name="colorOnPrimary">@color/settingsBg</item>
+        <item name="colorPrimaryContainer">@color/settingsSwitchTrackOn</item>
+        <item name="colorOnPrimaryContainer">@color/settingsBg</item>
+        <item name="colorSecondary">@color/settingsTextPrimary</item>
+        <item name="colorOnSecondary">@color/settingsBg</item>
+        <item name="colorSecondaryContainer">@color/settingsDivider</item>
+        <item name="colorOnSecondaryContainer">@color/settingsTextPrimary</item>
+        <item name="colorTertiary">@color/settingsTextPrimary</item>
+        <item name="colorOnTertiary">@color/settingsBg</item>
+        <item name="colorTertiaryContainer">@color/settingsDivider</item>
+        <item name="colorOnTertiaryContainer">@color/settingsTextPrimary</item>
+        <item name="colorError">@color/colorBatteryLow</item>
         <item name="colorSurface">@color/settingsBg</item>
         <item name="colorOnSurface">@color/settingsTextPrimary</item>
         <item name="colorOnSurfaceVariant">@color/settingsTextSecondary</item>
+        <item name="colorOutline">@color/settingsSwitchTrackOff</item>
         <item name="android:colorBackground">@color/settingsBg</item>
         <item name="android:windowBackground">@color/settingsBg</item>
         <item name="android:statusBarColor">@color/settingsBg</item>
@@ -299,5 +312,34 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">8dp</item>
         <item name="android:background">@color/settingsDivider</item>
+    </style>
+
+    <!-- 开关：谷歌官方 Material 组件，中性灰轨道/深灰选中，去掉品牌蓝 -->
+    <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="trackTint">@color/settings_switch_tint</item>
+        <item name="thumbTint">@color/settings_switch_thumb_tint</item>
+    </style>
+
+    <!-- 列表行内的小文字按钮（测试/选提示音）：中性深灰，去蓝 -->
+    <style name="SetTextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/settingsTextPrimary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- 联系人行的「编辑」按钮：描边中性色，去蓝底 -->
+    <style name="EditContactButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/touchTarget</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textColor">@color/settingsTextPrimary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="strokeColor">@color/settingsSwitchTrackOff</item>
+        <item name="strokeWidth">1dp</item>
     </style>
 </resources>

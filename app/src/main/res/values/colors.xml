@@ -42,5 +42,9 @@
     <color name="settingsTextSecondary">#6B6B70</color>
     <color name="settingsTextHint">#9A9AA0</color>
     <color name="settingsDivider">#EDEDF0</color>
-    <color name="settingsBrand">#2E6FE8</color>
+    <!-- 设置页改黑白灰风格：主色用近黑，开关选中态/按钮着色不再是蓝色 -->
+    <color name="settingsBrand">#1A1A1C</color>
+    <!-- Material 开关轨道：关=浅灰、开=深灰黑（谷歌官方中性配色，非品牌蓝） -->
+    <color name="settingsSwitchTrackOff">#BDBDC2</color>
+    <color name="settingsSwitchTrackOn">#3A3A3C</color>
 </resources>

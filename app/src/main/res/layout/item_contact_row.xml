@@ -47,12 +47,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnEditContact"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        style="@style/EditContactButton"
         android:layout_marginStart="8dp"
-        android:minWidth="0dp"
-        android:minHeight="@dimen/touchTarget"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
         android:text="@string/edit_contact" />
 </LinearLayout>
