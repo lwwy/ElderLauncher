@@ -116,7 +116,7 @@ open class ContactEditActivity : AppCompatActivity() {
     private fun loadAvatarPreview() {
         val img = findViewById<ShapeableImageView>(R.id.imgAvatar)
         val placeholderTint = ColorStateList.valueOf(
-            ContextCompat.getColor(this, R.color.colorOnSurfaceVariant)
+            ContextCompat.getColor(this, R.color.settingsTextSecondary)
         )
         val bmp = LocalContacts.loadAvatar(this, slot)
         if (bmp != null) {

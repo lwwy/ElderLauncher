@@ -1,12 +1,11 @@
 package com.example.elderlauncher.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import android.widget.TextView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.example.elderlauncher.BuildConfig
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.HomeRole
 import com.example.elderlauncher.core.VideoCallManager
@@ -49,8 +48,10 @@ class SettingsActivity : AppCompatActivity() {
         // 顶部返回箭头
         findViewById<android.view.View>(R.id.btnSettingsBack).setOnClickListener { finish() }
 
-        // 关于：显示应用名与版本号（版本从 PackageManager 读取，随构建自动更新）
-        findViewById<android.view.View>(R.id.btnAbout).setOnClickListener { showAboutDialog() }
+        // 关于：跳转独立页面显示应用名与版本号
+        findViewById<android.view.View>(R.id.btnAbout).setOnClickListener {
+            startActivity(Intent(this, AboutActivity::class.java))
+        }
 
         // 各分区各自绑定自己的控件并设置监听
         announce.bind()
@@ -65,28 +66,6 @@ class SettingsActivity : AppCompatActivity() {
             it.postDelayed({ refreshVideoCallStatus() }, 1500)
         }
         refreshVideoCallStatus()
-    }
-
-    /**
-     * 关于对话框：应用名 + 版本号 + 一句话介绍。
-     * 版本号从 PackageManager 读取，跟随 build.gradle 的 versionName/versionCode，
-     * 每次发版自动更新，无需手改这里。
-     */
-    private fun showAboutDialog() {
-        // 从 PackageManager 读取，跟随 build.gradle 版本号；失败时回退到 BuildConfig
-        val pi = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        @Suppress("DEPRECATION")
-        val versionName = pi?.versionName ?: BuildConfig.VERSION_NAME
-        @Suppress("DEPRECATION")
-        val versionCode = (pi?.versionCode ?: BuildConfig.VERSION_CODE).toLong()
-        val message = getString(
-            R.string.about_version, versionName, versionCode
-        ) + "\n\n" + getString(R.string.about_desc)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.about_title)
-            .setMessage(message)
-            .setPositiveButton(R.string.about_close, null)
-            .show()
     }
 
     /** 根据 VideoCallManager 当前状态刷新设置页的视频通话状态卡片。 */

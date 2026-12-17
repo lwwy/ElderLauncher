@@ -100,8 +100,13 @@
             android:exported="false"
             android:theme="@style/Theme.ElderLauncher.Settings" />
         <activity
+            android:name="com.example.elderlauncher.ui.AboutActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
+        <activity
             android:name="com.example.elderlauncher.ui.ContactEditActivity"
             android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Light"
             android:label="@string/edit_contact_title" />
 
         <!-- 系统广播接收器：只接收系统发出的广播，不对外暴露，

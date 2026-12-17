@@ -47,4 +47,5 @@
     <!-- Material 开关轨道：关=浅灰、开=深灰黑（谷歌官方中性配色，非品牌蓝） -->
     <color name="settingsSwitchTrackOff">#BDBDC2</color>
     <color name="settingsSwitchTrackOn">#3A3A3C</color>
+    <color name="settingsSwitchThumbOff">#757575</color>
 </resources>

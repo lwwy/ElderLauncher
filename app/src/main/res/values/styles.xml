@@ -248,9 +248,12 @@
         <item name="colorOnTertiaryContainer">@color/settingsTextPrimary</item>
         <item name="colorError">@color/colorBatteryLow</item>
         <item name="colorSurface">@color/settingsBg</item>
+        <!-- 官方 M3 开关「未选中轨道」取色：浅灰（中性，非官方默认偏紫） -->
+        <item name="colorSurfaceVariant">@color/settingsSwitchTrackOff</item>
         <item name="colorOnSurface">@color/settingsTextPrimary</item>
         <item name="colorOnSurfaceVariant">@color/settingsTextSecondary</item>
-        <item name="colorOutline">@color/settingsSwitchTrackOff</item>
+        <!-- 未选中滑块：中性深灰，与浅灰轨道形成对比（官方 M3 outline 语义） -->
+        <item name="colorOutline">@color/settingsSwitchThumbOff</item>
         <item name="android:colorBackground">@color/settingsBg</item>
         <item name="android:windowBackground">@color/settingsBg</item>
         <item name="android:statusBarColor">@color/settingsBg</item>
@@ -258,6 +261,31 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:textColor">@color/settingsTextPrimary</item>
+    </style>
+
+    <!-- 联系人编辑页：浅色黑白灰主题（保留布局里的大字号老人化尺寸，
+         仅把底色调白、强调色收敛为中性灰，去掉蓝底按钮/蓝色输入框） -->
+    <style name="Theme.ElderLauncher.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/settingsBrand</item>
+        <item name="colorOnPrimary">@color/settingsBg</item>
+        <item name="colorPrimaryContainer">@color/settingsDivider</item>
+        <item name="colorOnPrimaryContainer">@color/settingsTextPrimary</item>
+        <item name="colorSecondary">@color/settingsTextPrimary</item>
+        <item name="colorOnSecondary">@color/settingsBg</item>
+        <item name="colorSurface">@color/settingsBg</item>
+        <item name="colorOnSurface">@color/settingsTextPrimary</item>
+        <item name="colorSurfaceVariant">@color/settingsDivider</item>
+        <item name="colorOnSurfaceVariant">@color/settingsTextSecondary</item>
+        <item name="colorOutline">@color/settingsSwitchTrackOff</item>
+        <item name="colorError">@color/colorBatteryLow</item>
+        <item name="android:colorBackground">@color/settingsBg</item>
+        <item name="android:windowBackground">@color/settingsBg</item>
+        <item name="android:statusBarColor">@color/settingsBg</item>
+        <item name="android:navigationBarColor">@color/settingsBg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColor">@color/settingsTextPrimary</item>
+        <item name="android:editTextColor">@color/settingsTextPrimary</item>
     </style>
 
     <!-- 列表行左侧主文字 -->
@@ -314,11 +342,11 @@
         <item name="android:background">@color/settingsDivider</item>
     </style>
 
-    <!-- 开关：谷歌官方 Material 组件，中性灰轨道/深灰选中，去掉品牌蓝 -->
-    <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
-        <item name="trackTint">@color/settings_switch_tint</item>
-        <item name="thumbTint">@color/settings_switch_thumb_tint</item>
-    </style>
+    <!-- 开关：谷歌官方 Material 3 标准样式（Widget.Material3.CompoundButton.MaterialSwitch）。
+         不自定义 track/thumb 形状参数，尺寸/圆角/对勾图标全部由官方默认控制；
+         颜色走 M3 主题语义色（本页主题已把 primary/onPrimary/outline/surfaceVariant 收敛为中性灰），
+         所以呈现为官方标准的黑白灰开关，而不是走样的自定义形状。 -->
+    <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
 
     <!-- 列表行内的小文字按钮（测试/选提示音）：中性深灰，去蓝 -->
     <style name="SetTextButton" parent="Widget.Material3.Button.TextButton">

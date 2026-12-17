@@ -10,12 +10,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.LowBatterySound
 import com.example.elderlauncher.core.TtsManager
 import com.example.elderlauncher.data.Prefs
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.switchmaterial.SwitchMaterial
 
 /**
  * 设置页「语音播报」分区：低电量播报开关、试听、自定义提示音、TTS 引擎异常引导。
@@ -33,7 +33,7 @@ internal class AnnounceSection(
 
     /** 绑定低电量播报开关、试听按钮、提示音按钮，并刷新一次提示音状态 */
     fun bind() {
-        val swLow = activity.findViewById<SwitchMaterial>(R.id.swLow)
+        val swLow = activity.findViewById<SwitchCompat>(R.id.swLow)
         swLow.isChecked = Prefs.enabled(activity, Prefs.ANN_LOW)
         swLow.setOnCheckedChangeListener { _, v -> Prefs.set(activity, Prefs.ANN_LOW, v) }
 
