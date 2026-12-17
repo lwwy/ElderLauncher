@@ -94,7 +94,11 @@
         <!-- 拨号盘 / 来电通话大卡片整套已删除（无入口死代码清理）：
              本应用不申请 ROLE_DIALER，这两套界面常规安装下永远不会被系统拉起。
              tel: 链接一律落到系统拨号器，不再解析回本应用。 -->
-        <activity android:name="com.example.elderlauncher.ui.SettingsActivity" android:exported="false" />
+        <!-- 设置页：白底黑字简洁列表（浅色主题），与老人化深色桌面刻意区分 -->
+        <activity
+            android:name="com.example.elderlauncher.ui.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
         <activity
             android:name="com.example.elderlauncher.ui.ContactEditActivity"
             android:exported="false"

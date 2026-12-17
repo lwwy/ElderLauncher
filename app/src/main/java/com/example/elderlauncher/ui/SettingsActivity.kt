@@ -44,6 +44,9 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
+        // 顶部返回箭头
+        findViewById<android.view.View>(R.id.btnSettingsBack).setOnClickListener { finish() }
+
         // 各分区各自绑定自己的控件并设置监听
         announce.bind()
         contacts.buildRows()

@@ -30,6 +30,7 @@
     <string name="edit_contact">编辑</string>
 
     <string name="settings_title">设置</string>
+    <string name="settings_back">返回</string>
     <string name="set_lowbattery">低电量播报</string>
 
     <!-- 桌面入口设置：隐藏/恢复首页右上角齿轮 -->

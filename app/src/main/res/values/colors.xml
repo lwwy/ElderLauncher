@@ -35,4 +35,12 @@
     <color name="colorBatteryLow">#E5484D</color>
     <color name="colorBatteryLowBg">#2A1518</color>
     <color name="colorTimeCard">#3A6088</color>
+
+    <!-- ===== 设置页浅色主题（截图风格：白底黑字简洁列表） ===== -->
+    <color name="settingsBg">#FFFFFF</color>
+    <color name="settingsTextPrimary">#1A1A1C</color>
+    <color name="settingsTextSecondary">#6B6B70</color>
+    <color name="settingsTextHint">#9A9AA0</color>
+    <color name="settingsDivider">#EDEDF0</color>
+    <color name="settingsBrand">#2E6FE8</color>
 </resources>
