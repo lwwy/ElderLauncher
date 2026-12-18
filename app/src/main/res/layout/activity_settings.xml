@@ -51,25 +51,29 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 1. 视频通话状态（展示，不可点） -->
+        <!-- 1. 视频通话状态（展示，不可点）：右侧竖排 = 状态(正常/未登录) + 账号小字，
+             账号已挪进本行右侧，不再占下方单独一行 -->
         <LinearLayout style="@style/SetListRow">
             <TextView
                 style="@style/SetListLabel"
                 android:text="@string/section_video_call" />
-            <TextView
-                android:id="@+id/tvVideoCallStatus"
-                style="@style/SetListValue"
-                android:text="@string/video_status_checking" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="end">
+                <TextView
+                    android:id="@+id/tvVideoCallStatus"
+                    style="@style/SetListValue"
+                    android:text="@string/video_status_checking" />
+                <TextView
+                    android:id="@+id/tvVideoCallDetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/settingsTextHint"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
-        <TextView
-            android:id="@+id/tvVideoCallDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="10dp"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
 
         <!-- 2. 常用联系人 → 二级页 -->
         <com.google.android.material.button.MaterialButton

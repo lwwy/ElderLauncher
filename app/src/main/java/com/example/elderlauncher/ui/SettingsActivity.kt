@@ -101,9 +101,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             VideoCallManager.State.FAILED -> {
                 statusView.setText(R.string.video_status_failed)
-                detailView.text = getString(
-                    R.string.video_status_detail_failed, VideoCallManager.getStateDetail()
-                )
+                detailView.setText(R.string.video_status_detail_failed)
             }
         }
     }

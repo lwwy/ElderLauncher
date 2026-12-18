@@ -6,7 +6,7 @@
 
     <LinearLayout
         android:orientation="vertical"
-        android:padding="20dp"
+        android:padding="16dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
@@ -14,11 +14,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/edit_contact_title"
-            android:textSize="@dimen/textHeadline"
+            android:textSize="18sp"
             android:textStyle="bold"
             android:gravity="center"
             android:textColor="?attr/colorOnSurface"
-            android:padding="8dp" />
+            android:padding="4dp" />
 
         <!-- 头像：FrameLayout 没有 gravity 属性，居中必须写在子 View 的 layout_gravity 上，
              否则默认按左上角摆放，看起来偏左。 -->
@@ -28,8 +28,8 @@
             android:layout_marginTop="12dp">
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/imgAvatar"
-                android:layout_width="150dp"
-                android:layout_height="150dp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 android:layout_gravity="center"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_person"
@@ -43,27 +43,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/choose_avatar"
-            android:textSize="@dimen/textCaption"
+            android:textSize="12sp"
             android:gravity="center"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFromAlbum"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/SetButtonOutlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/from_album"
-            android:textSize="@dimen/textBody" />
+            android:text="@string/from_album" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTakePhoto"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/SetButtonOutlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/take_photo"
-            android:textSize="@dimen/textBody"
             android:layout_marginTop="8dp" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -75,7 +73,7 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etName"
                 android:inputType="text"
-                android:textSize="@dimen/textBody"
+                android:textSize="14sp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -89,7 +87,7 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPhone"
                 android:inputType="phone"
-                android:textSize="@dimen/textBody"
+                android:textSize="14sp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -105,7 +103,7 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etVideoUserId"
                 android:inputType="text"
-                android:textSize="@dimen/textBody"
+                android:textSize="14sp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -114,12 +112,12 @@
              「打电话/视频通话」二选一；关闭则保持老人熟悉的一键拨号。 -->
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swVideoEnabled"
+            style="@style/SetSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:minHeight="56dp"
+            android:layout_marginTop="12dp"
             android:text="@string/contact_video_switch"
-            android:textSize="@dimen/textBody"
+            android:textSize="14sp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp" />
 
@@ -127,7 +125,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/contact_video_switch_tip"
-            android:textSize="@dimen/textCaption"
+            android:textSize="12sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="2dp"
             android:paddingStart="4dp"
@@ -135,20 +133,19 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
-            style="@style/BigButton"
+            style="@style/SetButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/save_contact"
-            android:layout_marginTop="20dp" />
+            android:layout_marginTop="16dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDelete"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/SetButtonOutlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/delete_contact"
-            android:textSize="@dimen/textBody"
             android:textColor="?attr/colorError"
-            android:layout_marginTop="12dp" />
+            android:layout_marginTop="8dp" />
     </LinearLayout>
 </ScrollView>

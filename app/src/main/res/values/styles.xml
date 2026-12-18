@@ -188,17 +188,18 @@
         <item name="cornerRadius">@dimen/cornerLarge</item>
     </style>
 
-    <!-- 设置页联系人行的 ↑ ↓ 排序按钮：无背景、无阴影的纯箭头，48dp 触摸目标（无障碍下限） -->
+    <!-- 设置页联系人行的 ↑ ↓ 排序按钮：无背景、无阴影的纯箭头。
+         常规列表尺寸，视觉收紧（36dp）；minWidth/minHeight 保留 40dp 触摸区兼顾可点。 -->
     <style name="MoveButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:layout_width">@dimen/touchTarget</item>
-        <item name="android:layout_height">@dimen/touchTarget</item>
-        <item name="android:minWidth">@dimen/touchTarget</item>
-        <item name="android:minHeight">@dimen/touchTarget</item>
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:minWidth">40dp</item>
+        <item name="android:minHeight">40dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:padding">0dp</item>
-        <item name="android:layout_marginStart">4dp</item>
-        <item name="android:textSize">@dimen/textLabel</item>
+        <item name="android:layout_marginStart">0dp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:backgroundTint">@android:color/transparent</item>
         <item name="elevation">0dp</item>
     </style>
@@ -316,7 +317,8 @@
         <item name="android:orientation">horizontal</item>
         <item name="android:paddingStart">20dp</item>
         <item name="android:paddingEnd">20dp</item>
-        <item name="android:background">?attr/selectableItemBackground</item>
+        <!-- 去掉整行按压波纹：避免点开关时整行泛起灰色反馈 -->
+        <item name="android:background">@null</item>
     </style>
 
     <!-- 整行按钮：外观像列表行（无填充、左对齐文字、右侧箭头） -->
@@ -360,8 +362,13 @@
         <item name="thumbIconTint">@color/settings_switch_thumb_icon_tint</item>
         <item name="android:scaleX">0.85</item>
         <item name="android:scaleY">0.85</item>
-        <!-- 去涟漪；去掉 elevation 动画 -->
-        <item name="rippleColor">@android:color/transparent</item>
+        <!-- 真正去掉点按灰圆：灰圆来自 View 自身的 background 波纹
+             (?attr/controlBackground → selectableItemBackgroundBorderless 圆形 ripple)，
+             不是画在 thumb 上；rippleColor 属性 MaterialSwitch 1.12 根本不识别，写了无效。
+             直接把 background 置空即可彻底去灰圆，thumb 的 morph 动画(由小变大/由大变小)
+             由 animated-selector 控制，完全不受影响。 -->
+        <item name="android:background">@null</item>
+        <!-- 去掉按压 elevation 抬升动画(与 thumb morph 动画无关，避免额外阴影) -->
         <item name="android:stateListAnimator">@null</item>
     </style>
 
@@ -373,14 +380,16 @@
         <item name="android:textSize">13sp</item>
     </style>
 
-    <!-- 联系人行的「编辑」按钮：描边中性色，去蓝底 -->
+    <!-- 联系人行的「编辑」按钮：常规手机 UI 尺寸，描边中性色，去蓝底 -->
     <style name="EditContactButton" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">@dimen/touchTarget</item>
+        <item name="android:minHeight">36dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
         <item name="android:textColor">@color/settingsTextPrimary</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textAllCaps">false</item>
