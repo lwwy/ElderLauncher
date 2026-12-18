@@ -10,15 +10,32 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <TextView
+        <!-- 标题栏：返回箭头固定在左上角，标题保持居中（不破坏方案B的居中主线） -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/edit_contact_title"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:textColor="?attr/colorOnSurface"
-            android:padding="4dp" />
+            android:layout_height="wrap_content">
+
+            <ImageButton
+                android:id="@+id/btnEditBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="-8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_back"
+                android:src="@drawable/ic_arrow_back" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:text="@string/edit_contact_title"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurface"
+                android:padding="4dp" />
+        </FrameLayout>
 
         <!-- 头像：FrameLayout 没有 gravity 属性，居中必须写在子 View 的 layout_gravity 上，
              否则默认按左上角摆放，看起来偏左。 -->
@@ -28,8 +45,8 @@
             android:layout_marginTop="12dp">
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/imgAvatar"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
+                android:layout_width="120dp"
+                android:layout_height="120dp"
                 android:layout_gravity="center"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_person"

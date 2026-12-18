@@ -81,6 +81,7 @@ open class ContactEditActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_contact_edit)
+        findViewById<android.widget.ImageButton>(R.id.btnEditBack).setOnClickListener { finish() }
         slot = intent.getIntExtra(EXTRA_SLOT, 0)
         // 恢复「正在等待拍照结果」的路径（Activity 在相机期间被回收重建时非空）
         pendingCameraPath = savedInstanceState?.getString(KEY_CAMERA_FILE)
