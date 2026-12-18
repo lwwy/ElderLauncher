@@ -51,28 +51,23 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 1. 视频通话状态（展示，不可点）：右侧竖排 = 状态(正常/未登录) + 账号小字，
-             账号已挪进本行右侧，不再占下方单独一行 -->
+        <!-- 1. 视频通话状态（展示，不可点）：右侧只保留状态(正常/未登录)，右对齐到下方箭头位置；
+             账号小字已隐藏（保留 id 供代码刷新用），不再显示 -->
         <LinearLayout style="@style/SetListRow">
             <TextView
                 style="@style/SetListLabel"
                 android:text="@string/section_video_call" />
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvVideoCallStatus"
+                style="@style/SetListValue"
+                android:text="@string/video_status_checking" />
+            <TextView
+                android:id="@+id/tvVideoCallDetail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="end">
-                <TextView
-                    android:id="@+id/tvVideoCallStatus"
-                    style="@style/SetListValue"
-                    android:text="@string/video_status_checking" />
-                <TextView
-                    android:id="@+id/tvVideoCallDetail"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/settingsTextHint"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                android:visibility="gone"
+                android:textColor="@color/settingsTextHint"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 2. 常用联系人 → 二级页 -->

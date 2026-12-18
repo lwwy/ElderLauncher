@@ -32,13 +32,13 @@
     <color name="ic_launcher_background">#4285F4</color>
     <!-- 首页黑白方案A：白底 + 黑卡 + 白字（仅首页引用，不影响设置页/来电页） -->
     <color name="colorHomeBg">#F5F5F5</color>          <!-- 首页页面背景：浅白 -->
-    <color name="colorHomeCard">#000000</color>        <!-- 首页卡片填充：纯黑 -->
+    <color name="colorHomeCard">#2C2C2E</color>        <!-- 首页卡片填充：高级深灰（白字对比仍清晰） -->
     <color name="colorHomeOnCard">#FFFFFF</color>      <!-- 首页卡片上的文字/占位：纯白 -->
-    <color name="colorBatteryNormalBg">#000000</color>
+    <color name="colorBatteryNormalBg">#2C2C2E</color> <!-- 电量卡：同款高级深灰 -->
     <color name="colorBatteryNormalFg">#FFFFFF</color>
     <color name="colorBatteryLow">#E5484D</color>      <!-- 低电量告警红：保留，黑白主题下的唯一功能色 -->
     <color name="colorBatteryLowBg">#2A1518</color>
-    <color name="colorTimeCard">#000000</color>        <!-- 时间卡：黑底白字 -->
+    <color name="colorTimeCard">#2C2C2E</color>        <!-- 时间卡：深灰底白字 -->
 
     <!-- ===== 设置页浅色主题（截图风格：白底黑字简洁列表） ===== -->
     <color name="settingsBg">#FFFFFF</color>
