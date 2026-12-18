@@ -108,6 +108,23 @@
             android:exported="false"
             android:theme="@style/Theme.ElderLauncher.Light"
             android:label="@string/edit_contact_title" />
+        <!-- 设置页下沉的二级页：浅色主题，与设置主页风格一致 -->
+        <activity
+            android:name="com.example.elderlauncher.ui.ContactsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
+        <activity
+            android:name="com.example.elderlauncher.ui.AnnounceActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
+        <activity
+            android:name="com.example.elderlauncher.ui.HomeRoleActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
+        <activity
+            android:name="com.example.elderlauncher.ui.PermissionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
 
         <!-- 系统广播接收器：只接收系统发出的广播，不对外暴露，
              避免第三方应用伪造「电量不足」触发低电量播报 -->

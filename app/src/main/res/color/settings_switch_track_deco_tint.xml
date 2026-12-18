@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 去掉 M3 开关轨道描边，保持纯色干净（对齐文档无描边效果） -->
+<!-- M3 开关轨道描边：关态中灰(#8A939B)外描边，开态透明(纯色)。对齐文档中性灰风格 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@android:color/transparent" />
+    <item android:color="@android:color/transparent" android:state_checked="true" />
+    <item android:color="#8A939B" />
 </selector>

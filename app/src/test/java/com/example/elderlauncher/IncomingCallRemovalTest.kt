@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import com.example.elderlauncher.core.Diagnostics
-import com.example.elderlauncher.ui.SettingsActivity
+import com.example.elderlauncher.ui.AnnounceActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -85,7 +85,7 @@ class IncomingCallRemovalTest {
 
     @Test
     fun settings_noIncomingCallSwitchOrTestButton() {
-        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val controller = Robolectric.buildActivity(AnnounceActivity::class.java).setup()
         val activity = controller.get()
         // 资源名查 id：删除的控件 getIdentifier 返回 0。用名字查，避免引用已删除的 R.id 常量
         assertEquals(0, activity.resources.getIdentifier("swIncoming", "id", activity.packageName))

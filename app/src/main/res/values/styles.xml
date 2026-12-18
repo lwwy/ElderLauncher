@@ -357,7 +357,10 @@
         <item name="thumbIconTint">@color/settings_switch_thumb_icon_tint</item>
         <item name="android:scaleX">0.85</item>
         <item name="android:scaleY">0.85</item>
+        <!-- 去涟漪 + 去按压时背后的圆形波纹(state layer)与 elevation 动画 -->
         <item name="rippleColor">@android:color/transparent</item>
+        <item name="android:foreground">@null</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 
     <!-- 列表行内的小文字按钮（测试/选提示音）：中性深灰，去蓝 -->

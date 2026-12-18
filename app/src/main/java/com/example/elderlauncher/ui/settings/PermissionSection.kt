@@ -21,7 +21,7 @@ import com.google.android.material.button.MaterialButton
  */
 internal class PermissionSection(private val activity: AppCompatActivity) {
 
-    /** 绑定自启动、电池优化、导出日志三个按钮 */
+    /** 绑定自启动、电池优化两个按钮（导出日志已上移到设置主页直接触发） */
     fun bind() {
         activity.findViewById<MaterialButton>(R.id.btnAutostart).setOnClickListener {
             openAutostart()
@@ -29,10 +29,10 @@ internal class PermissionSection(private val activity: AppCompatActivity) {
         activity.findViewById<MaterialButton>(R.id.btnBattery).setOnClickListener {
             requestIgnoreBattery()
         }
-        activity.findViewById<MaterialButton>(R.id.btnExportLog).setOnClickListener {
-            exportDiagnosticLog()
-        }
     }
+
+    /** 供设置主页「导出诊断日志」入口直接触发 */
+    fun exportLog() = exportDiagnosticLog()
 
     /** 生成诊断日志并唤起系统分享面板，用户可直接发给开发者 */
     private fun exportDiagnosticLog() {

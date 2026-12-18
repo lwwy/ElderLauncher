@@ -5,7 +5,7 @@ import android.widget.LinearLayout
 import androidx.test.core.app.ApplicationProvider
 import com.example.elderlauncher.core.Diagnostics
 import com.example.elderlauncher.data.LocalContacts
-import com.example.elderlauncher.ui.SettingsActivity
+import com.example.elderlauncher.ui.ContactsActivity
 import com.google.android.material.button.MaterialButton
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,7 +46,7 @@ class StructureRefactorTest {
 
     @Test
     fun settings_inflatesThreeContactRows() {
-        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val controller = Robolectric.buildActivity(ContactsActivity::class.java).setup()
         val activity = controller.get()
         val container = activity.findViewById<LinearLayout>(R.id.favContainer)
 
@@ -56,7 +56,7 @@ class StructureRefactorTest {
 
     @Test
     fun settings_moveButtons_followPositionAndTouchTarget() {
-        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val controller = Robolectric.buildActivity(ContactsActivity::class.java).setup()
         val activity = controller.get()
         val container = activity.findViewById<LinearLayout>(R.id.favContainer)
 
@@ -83,7 +83,7 @@ class StructureRefactorTest {
         LocalContacts.set(app, 0, LocalContacts.Contact("甲", "10010"))
         LocalContacts.set(app, 1, LocalContacts.Contact("乙", "10086"))
 
-        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val controller = Robolectric.buildActivity(ContactsActivity::class.java).setup()
         val activity = controller.get()
         val container = activity.findViewById<LinearLayout>(R.id.favContainer)
 

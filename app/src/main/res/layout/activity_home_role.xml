@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置 → 桌面与默认应用 二级页：隐藏设置开关、设为默认桌面、恢复系统桌面 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/settingsBg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="32dp">
+
+        <!-- 顶部标题栏 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="14dp">
+
+            <ImageButton
+                android:id="@+id/btnHomeRoleBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="-8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_back"
+                android:src="@drawable/ic_arrow_back" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/set_home_role_title"
+                android:textColor="@color/settingsTextPrimary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 隐藏设置入口开关 -->
+        <LinearLayout style="@style/SetListRow">
+            <TextView
+                style="@style/SetListLabel"
+                android:text="@string/set_hide_settings" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swHideSettings"
+                style="@style/SetSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="8dp"
+            android:text="@string/set_hide_settings_tip"
+            android:textColor="@color/settingsTextSecondary"
+            android:textSize="13sp" />
+
+        <!-- 设为默认桌面 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDefault"
+            style="@style/SetListButton"
+            android:text="@string/set_default_launcher" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="8dp"
+            android:text="@string/set_default_tip"
+            android:textColor="@color/settingsTextSecondary"
+            android:textSize="13sp" />
+
+        <!-- 恢复系统桌面 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRestoreHome"
+            style="@style/SetListButton"
+            android:text="@string/restore_system_home" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/restore_system_home_tip"
+            android:textColor="@color/settingsTextSecondary"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+</ScrollView>

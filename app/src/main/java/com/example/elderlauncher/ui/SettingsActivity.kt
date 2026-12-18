@@ -1,43 +1,43 @@
 package com.example.elderlauncher.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import android.widget.TextView
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.HomeRole
 import com.example.elderlauncher.core.VideoCallManager
 import com.example.elderlauncher.ui.settings.AnnounceSection
-import com.example.elderlauncher.ui.settings.ContactsSection
 import com.example.elderlauncher.ui.settings.HomeRoleSection
 import com.example.elderlauncher.ui.settings.PermissionSection
 
 /**
- * 设置页：只负责生命周期编排与 ActivityResult 注册，具体功能按分区拆到
- * [AnnounceSection] / [ContactsSection] / [HomeRoleSection] / [PermissionSection]
- * 四个小块，各自持有自己的控件绑定与逻辑，互不影响，新增功能时不必再往本类堆代码。
+ * 设置主页：只负责导航入口、视频状态展示与生命周期编排。
+ * 具体功能按关系下沉到 4 个二级页：
+ *  - [ContactsActivity] 常用联系人
+ *  - [AnnounceActivity] 语音播报
+ *  - [HomeRoleActivity] 桌面与默认应用
+ *  - [PermissionActivity] 权限与保活
+ * 布局为一条列表走到底（去分组卡片、间距统一、入口下沉），由子女代老人配置。
  *
- * 布局用常规 UI 尺寸（styles.xml 的 Set* 样式），由子女代老人配置，追求扫读效率；
- * 首页仍保持老人化大字号，两者刻意区分。控件 id 未变，故本类逻辑不受排版调整影响。
- *
- * 对外保留若干 internal 方法作为薄委托入口（既有单元测试直接驱动这些方法），
- * 签名与行为与原单体实现完全一致。
+ * 对外保留若干 internal 委托方法作为既有单元测试的驱动入口，签名与行为不变：
+ * 这些方法只调用 Section 的纯逻辑（不依赖布局控件），故主页不含对应控件亦可工作。
  */
 class SettingsActivity : AppCompatActivity() {
 
     /**
-     * 选择低电量自定义提示音。SAF 的 OpenDocument 免存储权限；
-     * 拿到 URI 后立刻复制到应用私有目录，不依赖持久授权。
-     * registerForActivityResult 必须在字段初始化阶段注册，故保留在 Activity 内。
+     * SAF 选提示音：主页已无此入口，保留仅为兼容历史委托；
+     * 真实的文件选择发生在 [AnnounceActivity]。
      */
     private val tonePicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> announce.onTonePicked(uri) }
 
+    // Section 实例仅供对外委托方法调用；主页布局不含这些控件，故不 bind()。
     private val announce by lazy { AnnounceSection(this, ::pickTone) }
-    private val contacts by lazy { ContactsSection(this) }
     private val homeRole by lazy { HomeRoleSection(this) }
     private val permission by lazy { PermissionSection(this) }
 
@@ -48,31 +48,48 @@ class SettingsActivity : AppCompatActivity() {
         // 顶部返回箭头
         findViewById<android.view.View>(R.id.btnSettingsBack).setOnClickListener { finish() }
 
+        // 功能入口 → 二级页
+        findViewById<android.view.View>(R.id.rowContacts).setOnClickListener {
+            startActivity(Intent(this, ContactsActivity::class.java))
+        }
+        findViewById<android.view.View>(R.id.rowAnnounce).setOnClickListener {
+            startActivity(Intent(this, AnnounceActivity::class.java))
+        }
+        findViewById<android.view.View>(R.id.rowHomeRole).setOnClickListener {
+            startActivity(Intent(this, HomeRoleActivity::class.java))
+        }
+        findViewById<android.view.View>(R.id.rowPermission).setOnClickListener {
+            startActivity(Intent(this, PermissionActivity::class.java))
+        }
+
+        // 导出日志：主页直接触发（复用 PermissionSection 的公开入口）
+        findViewById<android.view.View>(R.id.rowExportLog).setOnClickListener {
+            permission.exportLog()
+        }
+
         // 关于：跳转独立页面显示应用名与版本号
-        findViewById<android.view.View>(R.id.btnAbout).setOnClickListener {
+        findViewById<android.view.View>(R.id.rowAbout).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }
 
-        // 各分区各自绑定自己的控件并设置监听
-        announce.bind()
-        contacts.buildRows()
-        homeRole.bind()
-        permission.bind()
-
-        // 视频通话状态：显示是否已登录（决定能否接听来电）。
-        // 已移除「重新登录」按钮：UserSig 编译期写死在包内，重试无法解决签名过期，
-        // 失败时由状态文案提示家人重新生成签名并安装，避免老人点了没反应。
         refreshVideoCallStatus()
     }
 
-    /** 根据 VideoCallManager 当前状态刷新设置页的视频通话状态卡片。 */
+    override fun onResume() {
+        super.onResume()
+        refreshVideoCallStatus()
+    }
+
+    /** 根据 VideoCallManager 当前状态刷新主页的视频通话状态行。 */
     private fun refreshVideoCallStatus() {
         val statusView = findViewById<TextView>(R.id.tvVideoCallStatus)
         val detailView = findViewById<TextView>(R.id.tvVideoCallDetail)
         when (VideoCallManager.getState()) {
             VideoCallManager.State.LOGGED_IN -> {
                 statusView.setText(R.string.video_status_ok)
-                detailView.text = getString(R.string.video_status_detail_ok, VideoCallManager.getStateDetail())
+                detailView.text = getString(
+                    R.string.video_status_detail_ok, VideoCallManager.getStateDetail()
+                )
             }
             VideoCallManager.State.LOGGING_IN -> {
                 statusView.setText(R.string.video_status_checking)
@@ -84,12 +101,14 @@ class SettingsActivity : AppCompatActivity() {
             }
             VideoCallManager.State.FAILED -> {
                 statusView.setText(R.string.video_status_failed)
-                detailView.text = getString(R.string.video_status_detail_failed, VideoCallManager.getStateDetail())
+                detailView.text = getString(
+                    R.string.video_status_detail_failed, VideoCallManager.getStateDetail()
+                )
             }
         }
     }
 
-    /** 触发 SAF 选文件；无可用文件管理器时给明确提示，不静默失败 */
+    /** 兼容历史委托：主页已无选提示音入口，实际选择发生在 AnnounceActivity */
     private fun pickTone() {
         try {
             tonePicker.launch(arrayOf("audio/*"))
@@ -98,19 +117,11 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** 每次回到设置页都重建联系人列表，并检测默认桌面是否设置成功 */
-    override fun onResume() {
-        super.onResume()
-        contacts.buildRows()
-        homeRole.onResume()
-        refreshVideoCallStatus()
-    }
-
     // ------------------------------------------------------------------
     // 以下 internal 方法为既有单元测试的驱动入口，转发到对应分区，行为不变
     // ------------------------------------------------------------------
 
-    internal fun onTonePicked(uri: android.net.Uri?) = announce.onTonePicked(uri)
+    internal fun onTonePicked(uri: Uri?) = announce.onTonePicked(uri)
 
     internal fun requestDefaultHome(
         isDefault: Boolean = HomeRole.isDefaultHome(this),

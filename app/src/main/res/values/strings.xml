@@ -31,6 +31,7 @@
 
     <string name="settings_title">设置</string>
     <string name="settings_back">返回</string>
+    <string name="set_home_role_title">桌面与默认应用</string>
 
     <!-- 关于页面 -->
     <string name="about_title">关于</string>
@@ -88,6 +89,7 @@
 
     <!-- 常用联系人管理（设置页） -->
     <string name="set_fav_title">常用联系人</string>
+    <string name="contacts_edit_tip">点「编辑」可修改联系人的姓名、号码、头像和视频账号</string>
     <string name="set_fav_tip">在下方编辑桌面上的联系人（最多 3 个），可设置姓名、电话与头像；用 ↑ ↓ 调整顺序，桌面即时生效</string>
     <string name="fav_not_set">未添加</string>
 

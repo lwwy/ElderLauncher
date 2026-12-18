@@ -8,7 +8,7 @@ import com.example.elderlauncher.core.LowBatteryAnnouncer
 import com.example.elderlauncher.core.LowBatterySound
 import com.example.elderlauncher.core.TtsManager
 import com.example.elderlauncher.data.Prefs
-import com.example.elderlauncher.ui.SettingsActivity
+import com.example.elderlauncher.ui.AnnounceActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -244,7 +244,7 @@ class LowBatterySoundTest {
 
     @Test
     fun settingsUi_hasPickAndResetButtonsAndDefaultLabel() {
-        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val controller = Robolectric.buildActivity(AnnounceActivity::class.java).setup()
         val activity = controller.get()
         assertNotNull(activity.findViewById<android.view.View>(R.id.btnPickTone))
         assertNotNull(activity.findViewById<android.view.View>(R.id.btnResetTone))
