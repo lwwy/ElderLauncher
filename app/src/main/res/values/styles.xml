@@ -206,10 +206,10 @@
     <!-- 设置页联系人行的 ↑ ↓ 排序按钮：无背景、无阴影的纯箭头。
          常规列表尺寸，视觉收紧（36dp）；minWidth/minHeight 保留 40dp 触摸区兼顾可点。 -->
     <style name="MoveButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:layout_width">36dp</item>
-        <item name="android:layout_height">36dp</item>
-        <item name="android:minWidth">40dp</item>
-        <item name="android:minHeight">40dp</item>
+        <item name="android:layout_width">32dp</item>
+        <item name="android:layout_height">32dp</item>
+        <item name="android:minWidth">32dp</item>
+        <item name="android:minHeight">32dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:padding">0dp</item>
@@ -400,11 +400,11 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">36dp</item>
+        <item name="android:minHeight">32dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
         <item name="android:textColor">@color/settingsTextPrimary</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textAllCaps">false</item>

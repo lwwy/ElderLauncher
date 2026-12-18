@@ -12,7 +12,8 @@
     android:gravity="center_vertical"
     android:minHeight="64dp"
     android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingBottom="4dp"
+    android:paddingEnd="16dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/imgContactAvatar"
@@ -48,6 +49,6 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnEditContact"
         style="@style/EditContactButton"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="4dp"
         android:text="@string/edit_contact" />
 </LinearLayout>
