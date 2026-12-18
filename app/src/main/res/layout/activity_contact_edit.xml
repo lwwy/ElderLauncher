@@ -76,7 +76,8 @@
             app:boxCornerRadiusBottomStart="8dp"
             app:boxCornerRadiusBottomEnd="8dp"
             app:boxBackgroundColor="@android:color/white"
-            android:layout_width="match_parent"
+            android:layout_width="220dp"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:hint="@string/contact_name_hint"
             android:layout_marginTop="16dp">
@@ -98,7 +99,8 @@
             app:boxCornerRadiusBottomStart="8dp"
             app:boxCornerRadiusBottomEnd="8dp"
             app:boxBackgroundColor="@android:color/white"
-            android:layout_width="match_parent"
+            android:layout_width="220dp"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:hint="@string/contact_phone_hint"
             android:layout_marginTop="12dp">
@@ -122,7 +124,8 @@
             app:boxCornerRadiusBottomStart="8dp"
             app:boxCornerRadiusBottomEnd="8dp"
             app:boxBackgroundColor="@android:color/white"
-            android:layout_width="match_parent"
+            android:layout_width="220dp"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:hint="@string/contact_video_userid_hint"
             android:layout_marginTop="12dp">
@@ -151,13 +154,18 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
-            style="@style/SetButton"
-            android:layout_width="160dp"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:minHeight="40dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:textSize="14sp"
+            android:textColor="@color/settingsTextPrimary"
             android:text="@string/save_contact"
             android:layout_marginTop="16dp" />
 

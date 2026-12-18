@@ -131,7 +131,7 @@
     <string name="video_call">视频通话</string>
     <string name="video_call_not_ready">视频通话还在配置中，请联系家人</string>
     <!-- 联系人编辑页：视频通话开关（看护人配置，默认关） -->
-    <string name="contact_video_switch">支持视频通话</string>
+    <string name="contact_video_switch">拨打时可选视频</string>
     <string name="contact_video_switch_tip">开启后，在桌面点这个联系人会让你选「打电话」或「视频通话」。不需要可保持关闭</string>
     <!-- 联系人编辑页：视频账号（子女登录用的 userId），与电话分开 -->
     <string name="contact_video_userid_hint">视频账号</string>
