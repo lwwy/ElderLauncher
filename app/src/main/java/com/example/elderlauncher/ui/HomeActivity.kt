@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
@@ -99,6 +100,33 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 首页黑白方案A：把本窗口状态栏/导航栏设为白底深色图标，与白底页面衔接。
+     * API 30+ 用 WindowInsetsController 控制图标明暗；低版本用 SYSTEM_UI_FLAG_LIGHT_STATUS_BAR。
+     * 只改本 Activity 窗口，不影响设置页（浅色主题自带）与来电全屏（深色）页。
+     */
+    private fun applyHomeStatusBar() {
+        val window = this.window
+        val white = ContextCompat.getColor(this, R.color.colorHomeBg)
+        window.statusBarColor = white
+        window.navigationBarColor = white
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let { c ->
+                c.setSystemBarsAppearance(
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                )
+            }
+        } else {
+            // 低版本只保证状态栏白底黑图标；导航栏图标随系统，不强求反色。
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility =
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        }
+    }
+
     /** 最近一次收到的电量与充电状态；供整分 tick 复用，避免另起定时器 */
     private var lastBatteryPct = -1
     private var lastBatteryPlugged = false
@@ -163,6 +191,9 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 首页黑白方案A：页面白底，状态栏同步改成白底深色图标，避免深色主题的黑状态栏断档。
+        // 只作用于本 Activity 的窗口，不影响设置页/来电页主题。
+        applyHomeStatusBar()
         // 只有真实桌面启动才会创建 Activity：闹钟 / 开机等无头进程不经过这里。
         // 因此「读上次标记 → 写启动轨迹 → 标记本次 → 导出诊断」整段放在此处，
         // 由 StartupDiagnostics 统一编排（见其 KDoc），ElderApp 只装崩溃捕获器。

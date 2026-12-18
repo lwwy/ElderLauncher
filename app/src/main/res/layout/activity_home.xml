@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:padding="16dp"
+    android:background="@color/colorHomeBg"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -133,7 +134,7 @@
                         android:layout_gravity="center"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_person"
-                        app:tint="@color/colorOnSurfaceVariant" />
+                        app:tint="@color/colorHomeOnCard" />
                     <TextView
                         android:id="@+id/tvName1"
                         android:layout_width="match_parent"
@@ -181,7 +182,7 @@
                         android:layout_gravity="center"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_person"
-                        app:tint="@color/colorOnSurfaceVariant" />
+                        app:tint="@color/colorHomeOnCard" />
                     <TextView
                         android:id="@+id/tvName2"
                         android:layout_width="match_parent"
@@ -236,7 +237,7 @@
                         android:layout_gravity="center"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_person"
-                        app:tint="@color/colorOnSurfaceVariant" />
+                        app:tint="@color/colorHomeOnCard" />
                     <TextView
                         android:id="@+id/tvName3"
                         android:layout_width="match_parent"
