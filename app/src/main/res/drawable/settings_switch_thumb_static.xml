@@ -10,7 +10,10 @@
     android:height="32dp"
     android:viewportWidth="32"
     android:viewportHeight="32">
+    <!-- 官方 MaterialSwitch 滑块 path：圆心 (16,16)、半径 8，居中。
+         照抄 material 1.12.0 的 mtrl_switch_thumb_path_unchecked，
+         去掉官方 animated-selector 的 state_pressed 放大形变。颜色由 thumbTint 着色。 -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M8,16 A8,8 0 1,1 8.01,16 Z" />
+        android:pathData="M8,16 A8,8 0 0,1 16,8 H16 A8,8 0 0,1 16,24 H16 A8,8 0 0,1 8,16" />
 </vector>
