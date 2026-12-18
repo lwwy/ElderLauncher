@@ -351,10 +351,9 @@
          等比缩放 0.85 把视觉从 52×32dp 缩到约 44×27dp（thumb 仍正圆不拉扁），
          触摸区由官方 minHeight=48dp 保证，老人仍点得中。去涟漪、去描边、去对勾。 -->
     <style name="SetSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
-        <!-- 关键：官方 android:thumb 是 animated-selector，按压态会把圆点放大成一圈灰色形变。
-             换成静态圆形 drawable(同样的官方圆形 path,去掉 pressed 形变与 transition)，
-         彻底消除按压时的灰色圆形动画；颜色仍由 thumbTint 着色，四色体系不变。 -->
-        <item name="android:thumb">@drawable/settings_switch_thumb_static</item>
+        <!-- thumb：抄官方 animated-selector，删掉 state_pressed 形变(去按压灰圆)，
+             保留 checked/unchecked 的 morph 过渡(圆点大小变化连贯)。四色 tint 不变。 -->
+        <item name="android:thumb">@drawable/settings_switch_thumb_selector</item>
         <item name="thumbTint">@color/settings_switch_thumb_tint</item>
         <item name="trackTint">@color/settings_switch_track_tint</item>
         <item name="trackDecorationTint">@color/settings_switch_track_deco_tint</item>

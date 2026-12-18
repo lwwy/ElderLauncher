@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  抄自 Material 1.12.0 官方 mtrl_switch_thumb.xml（官方 animated-selector），
+  仅删除 state_pressed 项及其相关 transition（那正是按压时放大成灰色圆反馈的根源），
+  保留 checked / unchecked 圆点与两者之间的 morph 过渡动画。
+  效果：开关切换时圆点大小平滑变化（官方连贯动画），但按压时不再放大、无圆形反馈。
+  颜色由 thumbTint(ColorStateList) 着色：关=中灰 #8A939B、开=白 #FFFFFF。
+-->
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp">
+
+    <item
+        android:id="@+id/sw_checked"
+        android:drawable="@drawable/mtrl_switch_thumb_checked"
+        android:state_checked="true" />
+
+    <item
+        android:id="@+id/sw_unchecked"
+        android:drawable="@drawable/mtrl_switch_thumb_unchecked" />
+
+    <!-- 开/关切换：官方圆点大小 morph 动画（连贯），与开关位移同步 -->
+    <transition
+        android:fromId="@+id/sw_unchecked"
+        android:toId="@+id/sw_checked"
+        android:drawable="@drawable/mtrl_switch_thumb_unchecked_checked" />
+
+    <transition
+        android:fromId="@+id/sw_checked"
+        android:toId="@+id/sw_unchecked"
+        android:drawable="@drawable/mtrl_switch_thumb_checked_unchecked" />
+
+</animated-selector>
