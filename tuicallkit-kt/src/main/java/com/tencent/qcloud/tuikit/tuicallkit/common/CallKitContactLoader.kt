@@ -11,27 +11,59 @@ import io.trtc.tuikit.atomicxcore.api.contact.ContactInfo
 import io.trtc.tuikit.atomicxcore.api.contact.ContactStore
 import io.trtc.tuikit.atomicxcore.api.contact.GetContactInfoCompletionHandler
 
-internal object CallKitContactLoader {
+object CallKitContactLoader {
 
     private val logger = CallKitLogger.getLogger("CallKitContactLoader")
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    /**
+     * 本地姓名提供者：由宿主 App 注入（按 userId 返回联系人姓名）。
+     * 腾讯云 ContactStore 未配置用户资料时查不到昵称，来电会一直显示 userId（视频账号）。
+     * 注入后，来电优先显示本地联系人姓名。返回 null 表示无本地映射，继续用云端昵称/userId。
+     */
+    @Volatile
+    private var nameProvider: ((String) -> String?)? = null
+
+    fun setNameProvider(provider: (String) -> String?) {
+        nameProvider = provider
+    }
+
     fun load(userIDs: List<String>, onProfile: (String, String?, String?, Bitmap?) -> Unit) {
         if (userIDs.isEmpty()) {
             return
         }
+        // 先取本地姓名映射（同步、无网络），通话界面会立即用它替换 userId
+        val localNames = userIDs.associate { id -> id to nameProvider?.invoke(id) }
         ContactStore.shared.getContactInfo(userIDs, object : GetContactInfoCompletionHandler {
             override fun onSuccess(contactInfoList: List<ContactInfo>) {
                 for (info in contactInfoList) {
-                    val nickname = info.nickname
+                    // 本地姓名优先；没有本地映射才用云端昵称
+                    val nickname = localNames[info.userID]?.takeIf { it.isNullOrEmpty().not() }
+                        ?: info.nickname
                     val avatarURL = info.avatarURL
                     loadAvatar(avatarURL) { bitmap -> onProfile(info.userID, nickname, avatarURL, bitmap) }
+                }
+                // 云端没返回资料的用户：若本地有姓名，也要回调一次让界面显示姓名
+                for (id in userIDs) {
+                    if (contactInfoList.none { it.userID == id }) {
+                        val local = localNames[id]
+                        if (!local.isNullOrEmpty()) {
+                            mainHandler.post { onProfile(id, local, null, null) }
+                        }
+                    }
                 }
             }
 
             override fun onFailure(code: Int, desc: String) {
                 logger.warn("getContactInfo failed: code=$code desc=$desc")
+                // 查询失败时也要用本地姓名兜底，避免来电一直显示 userId
+                for (id in userIDs) {
+                    val local = localNames[id]
+                    if (!local.isNullOrEmpty()) {
+                        mainHandler.post { onProfile(id, local, null, null) }
+                    }
+                }
             }
         })
     }

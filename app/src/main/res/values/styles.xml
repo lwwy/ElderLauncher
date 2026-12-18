@@ -206,15 +206,17 @@
     <!-- 设置页联系人行的 ↑ ↓ 排序按钮：无背景、无阴影的纯箭头。
          常规列表尺寸，视觉收紧（36dp）；minWidth/minHeight 保留 40dp 触摸区兼顾可点。 -->
     <style name="MoveButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:layout_width">44dp</item>
-        <item name="android:layout_height">44dp</item>
-        <item name="android:minWidth">44dp</item>
-        <item name="android:minHeight">44dp</item>
+        <!-- 触摸目标保持 48dp（M3 无障碍 + 单测断言）；背景透明，视觉只显示中间箭头，
+             所以 48dp 不会显得臃肿，仅放大字号让箭头更清楚。 -->
+        <item name="android:layout_width">@dimen/touchTarget</item>
+        <item name="android:layout_height">@dimen/touchTarget</item>
+        <item name="android:minWidth">@dimen/touchTarget</item>
+        <item name="android:minHeight">@dimen/touchTarget</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:padding">0dp</item>
         <item name="android:layout_marginStart">0dp</item>
-        <item name="android:textSize">24sp</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:backgroundTint">@android:color/transparent</item>
         <item name="elevation">0dp</item>
     </style>
@@ -417,13 +419,13 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">44dp</item>
+        <item name="android:minHeight">36dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
         <item name="android:textColor">@color/settingsTextPrimary</item>
-        <item name="android:textSize">17sp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="strokeColor">@color/settingsSwitchTrackOff</item>
         <item name="strokeWidth">1dp</item>

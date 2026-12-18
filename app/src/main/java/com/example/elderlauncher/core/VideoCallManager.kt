@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
 import com.example.elderlauncher.BuildConfig
+import com.example.elderlauncher.data.LocalContacts
 import com.tencent.qcloud.tuikit.tuicallkit.TUICallKit
+import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContactLoader
 import io.trtc.tuikit.atomicxcore.api.CompletionHandler
 import io.trtc.tuikit.atomicxcore.api.call.CallListener
 import io.trtc.tuikit.atomicxcore.api.call.CallMediaType
@@ -50,6 +52,18 @@ object VideoCallManager {
     fun login(context: Context) {
         val app = context.applicationContext
         attachContext(app)
+        // 注入「视频账号 userId → 联系人姓名」映射：来电界面优先显示本地姓名，
+        // 而不是腾讯云 userId（视频账号）。用户可把视频账号填成中文姓名，也可能填
+        // 英文/手机号，无论哪种，来电都显示该联系人在桌面存的姓名。
+        CallKitContactLoader.setNameProvider { userId ->
+            if (userId.isBlank()) return@setNameProvider null
+            (0 until LocalContacts.COUNT).firstNotNullOfOrNull { i ->
+                LocalContacts.get(app, i)
+                    ?.takeIf { it.videoEnabled && it.videoUserId == userId }
+                    ?.name
+                    ?.takeIf { it.isNotBlank() }
+            }
+        }
         val sdkAppId = BuildConfig.CALL_SDK_APP_ID
         val userId = BuildConfig.CALL_USER_ID
         val userSig = BuildConfig.CALL_USER_SIG
