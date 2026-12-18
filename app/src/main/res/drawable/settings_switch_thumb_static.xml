@@ -1,19 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置页开关的静态滑块：照抄 Material 官方 unchecked 圆形(半径8/viewport32)的纯圆 path，
-  但去掉官方 animated-selector 的 state_pressed 形变动画和 transition 过渡。
-  颜色由 SetSwitch 的 thumbTint(ColorStateList) 着色：关=中灰、开=白，四色体系不变。
-  这样按压时不再有灰色圆形扩散/放大，纯静态圆点。
+  设置页开关滑块：官方两张静态圆点组成 selector，按开/关切换大小——
+  关态半径8、开态半径12，还原文档「开态圆点变大」的效果；
+  只按 state_checked 切换，不含官方 animated-selector 的 state_pressed 形变动画，
+  所以按压时不会出现那圈灰色圆形扩散。颜色由 thumbTint(ColorStateList) 着色：关=中灰、开=白。
 -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="32dp"
-    android:height="32dp"
-    android:viewportWidth="32"
-    android:viewportHeight="32">
-    <!-- 官方 MaterialSwitch 滑块 path：圆心 (16,16)、半径 8，居中。
-         照抄 material 1.12.0 的 mtrl_switch_thumb_path_unchecked，
-         去掉官方 animated-selector 的 state_pressed 放大形变。颜色由 thumbTint 着色。 -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M8,16 A8,8 0 0,1 16,8 H16 A8,8 0 0,1 16,24 H16 A8,8 0 0,1 8,16" />
-</vector>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:drawable="@drawable/settings_switch_thumb_checked" />
+    <item android:drawable="@drawable/settings_switch_thumb_unchecked" />
+</selector>
