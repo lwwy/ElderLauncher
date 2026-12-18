@@ -157,19 +157,29 @@
 
         <!-- 视频通话开关：看护人配置，默认关。开启后点桌面该联系人会弹
              「打电话/视频通话」二选一；关闭则保持老人熟悉的一键拨号。 -->
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swVideoEnabled"
-            style="@style/SetSwitch"
+        <!-- 开关行：254dp 容器与上方描边框共用一条居中主线；
+             开关本体用 wrap_content，尺寸与低电量播报开关完全一致；
+             pivotX=0 让 SetSwitch 的 0.85 缩放以左边缘为轴，文字左缘精确对齐描边框左边线 -->
+        <FrameLayout
             android:layout_width="254dp"
             android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/contact_video_switch"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#111111"
-            android:paddingStart="0dp"
-            android:paddingEnd="0dp" />
+            android:layout_marginTop="20dp">
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swVideoEnabled"
+                style="@style/SetSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:pivotX="0"
+                android:text="@string/contact_video_switch"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#111111"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp" />
+        </FrameLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
