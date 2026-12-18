@@ -206,15 +206,15 @@
     <!-- 设置页联系人行的 ↑ ↓ 排序按钮：无背景、无阴影的纯箭头。
          常规列表尺寸，视觉收紧（36dp）；minWidth/minHeight 保留 40dp 触摸区兼顾可点。 -->
     <style name="MoveButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:layout_width">32dp</item>
-        <item name="android:layout_height">32dp</item>
-        <item name="android:minWidth">32dp</item>
-        <item name="android:minHeight">32dp</item>
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:minWidth">44dp</item>
+        <item name="android:minHeight">44dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:padding">0dp</item>
         <item name="android:layout_marginStart">0dp</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:backgroundTint">@android:color/transparent</item>
         <item name="elevation">0dp</item>
     </style>
@@ -387,6 +387,23 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- 编辑联系人「拨打时可选视频通话」文字：MaterialSwitch 官方样式用
+         android:textAppearance=?attr/textAppearanceBodyMedium，会覆盖布局里直接写的
+         textStyle/textColor/textSize，所以之前加粗加黑没生效。这里用自定义 textAppearance
+         一次性设死：字号更大、加粗、纯黑。 -->
+    <style name="VideoSwitchLabel" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#111111</item>
+    </style>
+
+    <!-- 编辑联系人开关：在 SetSwitch 基础上放大整体比例(scale 1.0，官方原尺寸，
+         比设置页的 0.85 更大)。pivotX=0 保证放大后仍以左缘为轴，文字对齐描边框。 -->
+    <style name="SetSwitchLarge" parent="SetSwitch">
+        <item name="android:scaleX">1.0</item>
+        <item name="android:scaleY">1.0</item>
+    </style>
+
     <!-- 列表行内的小文字按钮（测试/选提示音）：中性深灰，去蓝 -->
     <style name="SetTextButton" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/settingsTextPrimary</item>
@@ -400,13 +417,13 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">32dp</item>
+        <item name="android:minHeight">44dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
         <item name="android:textColor">@color/settingsTextPrimary</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">17sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="strokeColor">@color/settingsSwitchTrackOff</item>
         <item name="strokeWidth">1dp</item>

@@ -168,48 +168,58 @@
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swVideoEnabled"
-                style="@style/SetSwitch"
+                style="@style/SetSwitchLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="start|center_vertical"
                 android:pivotX="0"
                 android:text="@string/contact_video_switch"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="#111111"
+                android:textAppearance="@style/VideoSwitchLabel"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp" />
         </FrameLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSave"
-            style="@style/Widget.Material3.Button.TextButton"
+        <!-- 保存 / 删除 横向并排居中，字体加大 -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:minHeight="40dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:textSize="14sp"
-            android:textColor="@color/settingsTextPrimary"
-            android:text="@string/save_contact"
-            android:layout_marginTop="16dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="24dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDelete"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:minHeight="40dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:textSize="13sp"
-            android:text="@string/delete_contact"
-            android:textColor="?attr/colorError"
-            android:layout_marginTop="4dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/settingsTextPrimary"
+                android:text="@string/save_contact" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDelete"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:minHeight="48dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:text="@string/delete_contact"
+                android:textColor="?attr/colorError" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
