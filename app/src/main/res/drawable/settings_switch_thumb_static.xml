@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  设置页开关的静态滑块：照抄 Material 官方 unchecked 圆形(半径8/viewport32)的纯圆 path，
+  但去掉官方 animated-selector 的 state_pressed 形变动画和 transition 过渡。
+  颜色由 SetSwitch 的 thumbTint(ColorStateList) 着色：关=中灰、开=白，四色体系不变。
+  这样按压时不再有灰色圆形扩散/放大，纯静态圆点。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8,16 A8,8 0 1,1 8.01,16 Z" />
+</vector>
