@@ -48,23 +48,33 @@
             android:layout_marginTop="6dp"
             android:layout_marginBottom="6dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFromAlbum"
-            style="@style/SetButtonOutlined"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/from_album" />
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTakePhoto"
-            style="@style/SetButtonOutlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/take_photo"
-            android:layout_marginTop="8dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFromAlbum"
+                style="@style/EditMiniButton"
+                android:text="@string/from_album" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTakePhoto"
+                style="@style/EditMiniButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/take_photo" />
+        </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.FilledBox"
+            app:boxStrokeWidth="0dp"
+            app:boxStrokeWidthFocused="0dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxBackgroundColor="#F2F2F2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/contact_name_hint"
@@ -79,6 +89,13 @@
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.FilledBox"
+            app:boxStrokeWidth="0dp"
+            app:boxStrokeWidthFocused="0dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxBackgroundColor="#F2F2F2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/contact_phone_hint"
@@ -95,6 +112,13 @@
              开启视频开关后，桌面点该联系人发起视频时用这个账号呼叫。 -->
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.FilledBox"
+            app:boxStrokeWidth="0dp"
+            app:boxStrokeWidthFocused="0dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxBackgroundColor="#F2F2F2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/contact_video_userid_hint"
@@ -135,16 +159,24 @@
             style="@style/SetButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="42dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="@string/save_contact"
             android:layout_marginTop="16dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDelete"
-            style="@style/SetButtonOutlined"
-            android:layout_width="match_parent"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:minHeight="40dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textSize="13sp"
             android:text="@string/delete_contact"
             android:textColor="?attr/colorError"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="4dp" />
     </LinearLayout>
 </ScrollView>

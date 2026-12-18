@@ -167,6 +167,21 @@
         <item name="android:paddingEnd">12dp</item>
     </style>
 
+    <!-- 编辑联系人页：头像下的紧凑小按钮（从相册/拍照），并排各占一半 -->
+    <style name="EditMiniButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/settingsTextPrimary</item>
+        <item name="strokeColor">@color/settingsSwitchTrackOff</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">6dp</item>
+    </style>
+
     <!-- ==================== 按钮 ==================== -->
 
     <!-- 大字号主按钮（Material 3 填充按钮） -->
@@ -209,13 +224,12 @@
     <!-- 首页 2x2 收藏联系人卡片（MaterialCardView）
          只保留外观属性；尺寸由布局里的 layout_width/height/weight 决定，
          避免 0dp+weight 写在 style 里、GridView 权重不生效时卡片高度塌成 0。 -->
-    <!-- 首页联系人卡片（黑白方案A）：纯黑填充。样式仅首页3张卡引用。 -->
     <style name="ContactCard" parent="Widget.Material3.CardView.Filled">
-        <item name="cardBackgroundColor">@color/colorHomeCard</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
         <item name="cardCornerRadius">@dimen/cornerNone</item>
         <item name="cardElevation">0dp</item>
         <item name="contentPadding">0dp</item>
-        <item name="strokeColor">@color/colorHomeCard</item>
+        <item name="strokeColor">?attr/colorOutline</item>
         <item name="strokeWidth">1dp</item>
     </style>
 

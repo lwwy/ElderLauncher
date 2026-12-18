@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.os.Build
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
@@ -100,41 +99,6 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * 首页黑白方案A：把本窗口状态栏/导航栏设为白底深色图标，与白底页面衔接。
-     * API 30+ 用 WindowInsetsController 控制图标明暗；低版本用 SYSTEM_UI_FLAG_LIGHT_STATUS_BAR。
-     * 只改本 Activity 窗口，不影响设置页（浅色主题自带）与来电全屏（深色）页。
-     */
-    private fun applyHomeStatusBar() {
-        // 状态栏美化属于锦上添花：任何 ROM / 系统版本的实现差异都不能让首页闪退。
-        try {
-            val window = this.window
-            val white = ContextCompat.getColor(this, R.color.colorHomeBg)
-            window.statusBarColor = white
-            window.navigationBarColor = white
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                // 不经 window.insetsController：PhoneWindow.getInsetsController() 在部分 ROM
-                // （如小米 Android 16）上 DecorView 未就绪时内部会 NPE。
-                // 直接从 decorView 取并判空；调用时机也已在 setContentView 之后。
-                window.decorView.windowInsetsController?.let { c ->
-                    c.setSystemBarsAppearance(
-                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                            android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                            android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    )
-                }
-            } else {
-                // 低版本只保证状态栏白底黑图标；导航栏图标随系统，不强求反色。
-                @Suppress("DEPRECATION")
-                window.decorView.systemUiVisibility =
-                    android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-            }
-        } catch (_: Throwable) {
-            // 忽略：即使系统状态栏 API 抛错，首页也必须正常显示。
-        }
-    }
-
     /** 最近一次收到的电量与充电状态；供整分 tick 复用，避免另起定时器 */
     private var lastBatteryPct = -1
     private var lastBatteryPlugged = false
@@ -206,10 +170,6 @@ class HomeActivity : AppCompatActivity() {
         CrashLogger.trace("HomeActivity.onCreate 开始")
         setContentView(R.layout.activity_home)
         CrashLogger.trace("setContentView 完成")
-        // 首页黑白方案A：状态栏同步改成白底深色图标，避免深色主题的黑状态栏断档。
-        // 必须在 setContentView 之后调用——此时 DecorView 才 attach，windowInsetsController 可用。
-        // 只作用于本 Activity 窗口，不影响设置页/来电页主题。
-        applyHomeStatusBar()
 
         // 冷启动后延迟提示，避免 Toast 盖住首屏；用 applicationContext 局部变量，
         // 让 Runnable 不持有 Activity，销毁后也不会泄漏
