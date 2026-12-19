@@ -53,8 +53,37 @@ internal object CallLauncher {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private val callListener = object : CallListener() {
+        override fun onCallReceived(callId: String, mediaType: CallMediaType, userData: String) {
+            super.onCallReceived(callId, mediaType, userData)
+            // 双保险：来电时也主动路由一次。callListener 是 object 常驻字段（SDK 强引用，
+            // 不会被 GC），即使状态流 collect 因意外失效，被叫界面仍能弹出。
+            // 延后一点等 activeCall 状态写入完成。
+            scope.launch {
+                delay(80)
+                safeRoute()
+            }
+        }
+
+        override fun onCallStarted(callId: String, mediaType: CallMediaType) {
+            super.onCallStarted(callId, mediaType)
+            scope.launch {
+                delay(80)
+                safeRoute()
+            }
+        }
+
         override fun onCallEnded(callId: String, mediaType: CallMediaType, reason: CallEndReason, userId: String) {
             scope.launch { handleCallEnded(reason, userId) }
+        }
+    }
+
+    /** routeToCurrentState 的异常安全包装：任何异常都隔离，绝不让调用方协程死亡。 */
+    private fun safeRoute() {
+        try {
+            routeToCurrentState()
+        } catch (t: Throwable) {
+            logger.error("safeRoute failed: ${t.javaClass.simpleName} ${t.message}")
+            CallKitDiag.log("CallLauncher", "safeRoute 异常(已隔离): ${t.javaClass.simpleName} ${t.message}")
         }
     }
 
@@ -65,7 +94,14 @@ internal object CallLauncher {
                 CallStore.shared.observerState.selfInfo
             ) { call, self -> "${call.callId}|${self.status}|${call.inviterId}|${call.mediaType}" }
                 .distinctUntilChanged()
-                .collect { routeToCurrentState() }
+                .collect {
+                    // 关键：这个 collect 是「主叫/被叫界面弹出」的核心驱动源。
+                    // 之前启动首次路由（callId 为空 → dismissAllCallUI，此时 native 引擎可能
+                    // 尚未就绪）或日志桥写入失败时抛异常，会让整个协程在 SupervisorJob 下
+                    // 永久死亡且不重启 —— 表现为主叫、被叫都不弹任何界面。
+                    // safeRoute 把单次异常隔离掉，保证协程存活；下次状态变化会重新路由。
+                    safeRoute()
+                }
         }
         CallStore.shared.addListener(callListener)
         CallKitContext.addTopActivityObserver { activity ->

@@ -71,8 +71,9 @@ internal object CallWindow {
             context.startActivity(intent)
             CallKitDiag.log("CallWindow", "showFullScreen: startActivity 已调用")
         } catch (e: Throwable) {
+            // 不向上抛：startActivity 失败多为后台启动限制等瞬时问题，交给回前台补弹机制；
+            // 抛出去会杀死状态路由协程，导致之后再也无法弹界面。
             CallKitDiag.log("CallWindow", "showFullScreen: startActivity 失败 ${e.javaClass.simpleName}: ${e.message}")
-            throw e
         }
     }
 

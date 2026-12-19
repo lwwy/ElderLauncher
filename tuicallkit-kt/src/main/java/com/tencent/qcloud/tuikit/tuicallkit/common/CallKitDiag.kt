@@ -20,8 +20,12 @@ object CallKitDiag {
         this.sink = sink
     }
 
-    /** SDK 内部打点；未注入时静默。 */
+    /** SDK 内部打点；未注入时静默。日志写入失败绝不能影响来电/呼叫界面主流程。 */
     fun log(tag: String, msg: String) {
-        sink?.invoke("[$tag] $msg")
+        try {
+            sink?.invoke("[$tag] $msg")
+        } catch (_: Throwable) {
+            // 诊断日志是辅助能力，任何写入异常都必须吞掉，避免杀死状态路由协程。
+        }
     }
 }
