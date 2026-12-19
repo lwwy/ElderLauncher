@@ -51,9 +51,12 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 1. 视频通话状态（展示，不可点）：右侧只保留状态(正常/未登录)，右对齐到下方箭头位置；
-             账号小字已隐藏（保留 id 供代码刷新用），不再显示 -->
-        <LinearLayout style="@style/SetListRow">
+        <!-- 1. 视频通话状态：已按用户要求隐藏。排查原因只看诊断日志（CallEndReason 等），
+             不再显示给用户。保留整行与 id（visibility=gone）供 SettingsActivity 刷新，
+             避免 findViewById 空指针；日后需要恢复改成 visible 即可。 -->
+        <LinearLayout
+            style="@style/SetListRow"
+            android:visibility="gone">
             <TextView
                 style="@style/SetListLabel"
                 android:text="@string/section_video_call" />

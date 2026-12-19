@@ -61,10 +61,13 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <!-- 提示音：状态 + 选择 + 恢复 -->
+        <!-- 提示音：状态 + 选择 + 恢复。
+             用户要求提示音打包进 app、不再提供自定义选择，故整行隐藏。
+             控件 id 保留（gone）供既有单测与兼容委托使用，UI 上不可见。 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="20dp"
@@ -98,6 +101,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:paddingStart="20dp"
             android:paddingTop="8dp"
             android:paddingEnd="20dp"

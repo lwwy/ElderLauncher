@@ -158,8 +158,9 @@
         <!-- 视频通话开关：看护人配置，默认关。开启后点桌面该联系人会弹
              「打电话/视频通话」二选一；关闭则保持老人熟悉的一键拨号。 -->
         <!-- 开关行：254dp 容器与上方描边框共用一条居中主线；
-             开关本体用 wrap_content，尺寸与低电量播报开关完全一致；
-             pivotX=0 让 SetSwitch 的 0.85 缩放以左边缘为轴，文字左缘精确对齐描边框左边线 -->
+             开关本体用 wrap_content，style 直接用与低电量播报完全相同的 SetSwitch（0.85 缩放），
+             大小一致；pivotX=0 让缩放以左边缘为轴，文字左缘精确对齐描边框左边线。
+             文字用 VideoSwitchLabel（常规、不加粗不加黑），已去掉 bold/纯黑覆盖。 -->
         <FrameLayout
             android:layout_width="254dp"
             android:layout_gravity="center_horizontal"
@@ -168,7 +169,7 @@
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swVideoEnabled"
-                style="@style/SetSwitchLarge"
+                style="@style/SetSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="start|center_vertical"

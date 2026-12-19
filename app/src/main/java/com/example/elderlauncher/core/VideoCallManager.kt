@@ -2,14 +2,17 @@ package com.example.elderlauncher.core
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import android.util.Log
 import com.example.elderlauncher.BuildConfig
 import com.example.elderlauncher.data.LocalContacts
 import com.tencent.qcloud.tuikit.tuicallkit.TUICallKit
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContactLoader
 import io.trtc.tuikit.atomicxcore.api.CompletionHandler
+import io.trtc.tuikit.atomicxcore.api.call.CallEndReason
 import io.trtc.tuikit.atomicxcore.api.call.CallListener
 import io.trtc.tuikit.atomicxcore.api.call.CallMediaType
+import io.trtc.tuikit.atomicxcore.api.call.CallParams
 import io.trtc.tuikit.atomicxcore.api.call.CallStore
 import io.trtc.tuikit.atomicxcore.api.login.LoginStore
 
@@ -38,6 +41,18 @@ object VideoCallManager {
 
     @Volatile
     private var listenerRegistered = false
+
+    /**
+     * 呼叫等待超时（秒）：主叫方等待对方接听的最长时间。
+     * 之前没显式设置时走 SDK 默认值（约 30 秒），老人听不清、接听慢，
+     * 很容易在接起前就被自动挂断。这里显式放大到 90 秒。
+     * 注意：真正生效的是「发起呼叫一方」的 timeout，因此子女端 Web 也必须同步设置。
+     */
+    private const val CALL_TIMEOUT_SEC = 90
+
+    /** 最近一次通话开始的时刻（SystemClock.elapsedRealtime），用于计算挂断前经历了多久 */
+    @Volatile
+    private var callStartElapsedMs = 0L
 
     /** 登录状态，供设置页展示。UI 状态与内部 [loggedIn] 分开，避免展示层误改业务标志。 */
     enum class State { NOT_CONFIGURED, LOGGING_IN, LOGGED_IN, FAILED }
@@ -150,10 +165,13 @@ object VideoCallManager {
         }
         val mediaType = if (hasCamera) CallMediaType.Video else CallMediaType.Audio
 
+        // 显式设置呼叫超时：不传时走 SDK 默认约 30 秒，老人接听慢容易被自动挂断。
+        val params = CallParams().apply { timeout = CALL_TIMEOUT_SEC }
         val kit = TUICallKit.createInstance(context.applicationContext)
-        kit.calls(listOf(targetUserId), mediaType, null, object : CompletionHandler {
+        kit.calls(listOf(targetUserId), mediaType, params, object : CompletionHandler {
             override fun onSuccess() {
-                CrashLogger.trace("视频通话发起成功 target=$targetUserId type=$mediaType")
+                callStartElapsedMs = SystemClock.elapsedRealtime()
+                CrashLogger.trace("视频通话发起成功 target=$targetUserId type=$mediaType timeout=${CALL_TIMEOUT_SEC}s")
             }
 
             override fun onFailure(code: Int, desc: String) {
@@ -168,13 +186,43 @@ object VideoCallManager {
         if (listenerRegistered) return
         try {
             CallStore.shared.addListener(object : CallListener() {
-                override fun onCallReceived(inviterId: String, mediaType: CallMediaType, data: String) {
-                    super.onCallReceived(inviterId, mediaType, data)
+                override fun onCallReceived(callId: String, mediaType: CallMediaType, userData: String) {
+                    super.onCallReceived(callId, mediaType, userData)
+                    // 被叫方收到来电也记一次起始时刻，便于算「响铃多久被挂断」
+                    callStartElapsedMs = SystemClock.elapsedRealtime()
                     val what = if (mediaType == CallMediaType.Video) "视频电话" else "语音电话"
+                    CrashLogger.trace("视频通话来电: from=$callId type=${mediaType.name}")
                     val ctx = appContextForTts
                     if (ctx != null) {
                         TtsManager.speakNow(ctx, "${what}来电，请接听")
                     }
+                }
+
+                override fun onCallStarted(callId: String, mediaType: CallMediaType) {
+                    super.onCallStarted(callId, mediaType)
+                    CrashLogger.trace("视频通话接通: callId=$callId type=${mediaType.name}")
+                }
+
+                /**
+                 * 挂断原因写进诊断日志：以后排查「为什么 20~30 秒自动挂断」只需导出日志，
+                 * 不再需要设置页显示状态。reason 枚举含义：
+                 * NoResponse=无人接听超时 / Hangup=正常挂断 / Reject=拒接 /
+                 * Offline=对方离线 / LineBusy=忙 / Canceled=主叫取消 / EndByServer=服务端结束。
+                 */
+                override fun onCallEnded(
+                    callId: String, mediaType: CallMediaType,
+                    reason: CallEndReason, userId: String
+                ) {
+                    super.onCallEnded(callId, mediaType, reason, userId)
+                    val dur = if (callStartElapsedMs > 0L) {
+                        (SystemClock.elapsedRealtime() - callStartElapsedMs) / 1000L
+                    } else -1L
+                    callStartElapsedMs = 0L
+                    CrashLogger.trace(
+                        "视频通话结束: reason=${reason.name} type=${mediaType.name} " +
+                            "peer=$userId 持续=${dur}s callId=$callId"
+                    )
+                    Log.i(TAG, "onCallEnded reason=${reason.name} dur=${dur}s")
                 }
             })
             listenerRegistered = true

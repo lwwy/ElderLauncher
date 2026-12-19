@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
+import com.example.elderlauncher.R
 import com.example.elderlauncher.data.Prefs
 import java.io.File
 import java.io.InputStream
@@ -28,6 +29,9 @@ object LowBatterySound {
 
     private const val DIR_NAME = "low_battery"
     private const val FILE_NAME = "tone"
+
+    /** 内嵌提示音在诊断日志 / 界面上的固定显示名（真实文件名是 app 资源，不含用户信息） */
+    private const val BUNDLED_TONE_NAME = "电量不足提示音"
 
     /**
      * 诊断日志 / 运行轨迹里显示的固定占位名。
@@ -62,12 +66,39 @@ object LowBatterySound {
         false
     }
 
+    /**
+     * 把 app 内嵌的提示音（res/raw/low_battery_tone.mp3）安装为默认音源。
+     *
+     * 用户明确要求：提示音打包进 app，不再提供自定义选择。实现上复用既有私有 tone 文件
+     * 通道——启动时把内嵌音频复制过去，于是 [hasCustom] 为 true、[play] 直接播内嵌音频，
+     * 无需改动 [LowBatteryAnnouncer] 的播报 / 去重 / 免打扰逻辑（单测语义保持不变）。
+     *
+     * 幂等：若目标文件已存在且非空则跳过，避免每次启动都重写 34KB。
+     * 失败只记录日志不崩溃，播报仍可回退 TTS（见 [LowBatteryAnnouncer.speak]）。
+     */
+    fun installBundled(ctx: Context) {
+        if (hasCustom(ctx)) return
+        try {
+            ctx.resources.openRawResource(R.raw.low_battery_tone).use { input ->
+                val result = saveFromStream(ctx, input, BUNDLED_TONE_NAME)
+                CrashLogger.trace("低电量播报：内嵌提示音安装结果=${result.name}")
+            }
+        } catch (e: Exception) {
+            CrashLogger.trace(
+                "低电量播报：内嵌提示音安装失败（${e.javaClass.simpleName}: ${e.message}），将回退 TTS"
+            )
+        }
+    }
+
     /** 用户选择时记下的文件名，仅用于设置页与诊断日志展示；取不到时返回 null */
     fun displayName(ctx: Context): String? = Prefs.getString(ctx, Prefs.LOW_TONE_NAME)
 
-    /** 诊断日志用的一行状态描述；只区分系统语音 / 自定义，不写真实文件名 */
-    fun statusLabel(ctx: Context): String =
-        if (hasCustom(ctx)) LOG_TONE_LABEL else "系统语音"
+    /** 诊断日志用的一行状态描述；区分内置 / 系统语音 / 用户自定义，不写真实文件名 */
+    fun statusLabel(ctx: Context): String = when {
+        !hasCustom(ctx) -> "系统语音"
+        BUNDLED_TONE_NAME == displayName(ctx) -> "内置提示音(电量不足)"
+        else -> LOG_TONE_LABEL
+    }
 
     /**
      * 把 SAF 选中的音频复制到私有目录。
