@@ -392,18 +392,20 @@ internal class CallIdentityOverlay(
         configureBlock(
             rejectBlock,
             ContextCompat.getColor(context, R.color.tuicallkit_call_red),
-            topRounded = true
+            topRounded = true,
+            labelDropDp = REJECT_LABEL_DROP_DP
         ) { onReject?.invoke() }
         configureBlock(
             acceptBlock,
             ContextCompat.getColor(context, R.color.tuicallkit_call_green),
-            topRounded = false
+            topRounded = false,
+            labelDropDp = 0f
         ) { onAccept?.invoke() }
         addView(rejectBlock, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(acceptBlock, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         // 来电人姓名：叠在红色块顶部，白字大号；来电时 setName 会写入
-        incomingNameLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+        incomingNameLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
         incomingNameLabel.setTextColor(ContextCompat.getColor(context, android.R.color.white))
         incomingNameLabel.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         incomingNameLabel.gravity = Gravity.CENTER
@@ -415,8 +417,9 @@ internal class CallIdentityOverlay(
         ringingBlocks.add(acceptBlock)
     }
 
-    /** 配置一个全宽大色块：纯色背景、顶部/底部圆角、按压缩放动效、点击回调。 */
-    private fun configureBlock(block: FrameLayout, color: Int, topRounded: Boolean, action: () -> Unit) {
+    /** 配置一个全宽大色块：纯色背景、顶部/底部圆角、按压缩放动效、点击回调。
+     *  [labelDropDp] 让文字从色块正中向下偏移，红块用来和顶部姓名拉开距离。 */
+    private fun configureBlock(block: FrameLayout, color: Int, topRounded: Boolean, labelDropDp: Float, action: () -> Unit) {
         val r = RADIUS.dp(context).toFloat()
         block.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -436,6 +439,8 @@ internal class CallIdentityOverlay(
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER
         }
+        // 红块文字下移，与顶部姓名拉开距离；绿块保持正中。
+        label.translationY = labelDropDp.dp(context).toFloat()
         block.addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         // 按压动效：按下缩小、抬起恢复，给出明确触摸反馈
         block.setOnTouchListener { v, event ->
@@ -554,5 +559,6 @@ internal class CallIdentityOverlay(
         // 全屏大色块：卡片圆角半径与姓名横幅顶部距离
         const val RADIUS = 40f
         const val NAME_TOP_DP = 120
+        const val REJECT_LABEL_DROP_DP = 72f // 红块「拒绝」文字下移，与顶部姓名拉开距离
     }
 }
