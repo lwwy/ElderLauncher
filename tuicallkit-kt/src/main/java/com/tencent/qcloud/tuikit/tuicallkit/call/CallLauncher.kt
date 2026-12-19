@@ -276,6 +276,27 @@ internal object CallLauncher {
         appliedLanguage = null
     }
 
+    /**
+     * 主动拉起「正在呼叫」全屏界面（主叫方）。
+     * 背景：某些机型/版本下 activeCall 状态流在进入 Waiting 时未触发 collect，
+     * 导致点呼叫后主叫方自己不显示界面。这里在 calls() 成功后由 TUICallKit 主动调用，
+     * 作为状态流之外的兜底，确保界面一定弹出。若当前已有通话界面则不重复拉起。
+     */
+    fun forceShowOutgoingUI() {
+        scope.launch {
+            delay(120)
+            CallKitDiag.log("CallLauncher", "forceShowOutgoingUI: 主动兜底拉起主叫界面")
+            try {
+                showCallViewIfNeeded()
+            } catch (t: Throwable) {
+                CallKitDiag.log(
+                    "CallLauncher",
+                    "forceShowOutgoingUI 异常(已隔离): ${t.javaClass.simpleName} ${t.message}"
+                )
+            }
+        }
+    }
+
     fun join(callId: String, completion: CompletionHandler?) {
         joiningCallId = callId
         CallStore.shared.join(callId, object : CompletionHandler {

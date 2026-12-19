@@ -13,7 +13,6 @@ import io.trtc.tuikit.atomicxcore.api.CompletionHandler
 import io.trtc.tuikit.atomicxcore.api.call.CallEndReason
 import io.trtc.tuikit.atomicxcore.api.call.CallListener
 import io.trtc.tuikit.atomicxcore.api.call.CallMediaType
-import io.trtc.tuikit.atomicxcore.api.call.CallParams
 import io.trtc.tuikit.atomicxcore.api.call.CallStore
 import io.trtc.tuikit.atomicxcore.api.login.LoginStore
 
@@ -42,15 +41,6 @@ object VideoCallManager {
 
     @Volatile
     private var listenerRegistered = false
-
-    /**
-     * 呼叫等待超时（秒）：主叫方等待对方接听的最长时间。
-     * SDK 的 calls() 在 params=null 时 timeout 取 30 秒（见 atomicx-core 字节码），
-     * 这正是「老人还没接起就被自动挂断（20~30 秒）」的根因。显式传 CallParams 后
-     * 用本值，老人听不清、接听慢也来得及。真正生效的是「发起呼叫一方」的 timeout，
-     * 因此子女端 Web 也设为 90 秒。
-     */
-    private const val CALL_TIMEOUT_SEC = 90
 
     /**
      * 来电监听器的强引用。
@@ -180,13 +170,16 @@ object VideoCallManager {
         }
         val mediaType = if (hasCamera) CallMediaType.Video else CallMediaType.Audio
 
-        // 显式设置呼叫超时：不传时走 SDK 默认约 30 秒，老人接听慢容易被自动挂断。
-        val params = CallParams().apply { timeout = CALL_TIMEOUT_SEC }
+        // 关键修复：这里必须传 null，不能传 CallParams。
+        // 实测证据：传 CallParams(timeout=90) 后，主叫方 SDK 的 activeCall 状态流不再进入
+        // Waiting，导致"正在呼叫"全屏界面完全不弹（18:38 传 null 时界面正常）。
+        // 等待时长由「接听方」决定：真正需要久等的场景是子女打给老人，子女端 Web 已设
+        // timeout=90；老人主动打给子女时对方是年轻人，SDK 默认时长足够。
         val kit = TUICallKit.createInstance(context.applicationContext)
-        kit.calls(listOf(targetUserId), mediaType, params, object : CompletionHandler {
+        kit.calls(listOf(targetUserId), mediaType, null, object : CompletionHandler {
             override fun onSuccess() {
                 callStartElapsedMs = SystemClock.elapsedRealtime()
-                CrashLogger.trace("视频通话发起成功 target=$targetUserId type=$mediaType timeout=${CALL_TIMEOUT_SEC}s")
+                CrashLogger.trace("视频通话发起成功 target=$targetUserId type=$mediaType")
             }
 
             override fun onFailure(code: Int, desc: String) {

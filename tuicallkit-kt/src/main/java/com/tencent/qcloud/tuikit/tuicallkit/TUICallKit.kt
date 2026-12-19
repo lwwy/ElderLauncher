@@ -59,7 +59,18 @@ open class TUICallKit {
                 completion?.onFailure(-1101, "permission denied")
                 return@ensure
             }
-            CallStore.shared.calls(userIdList, mediaType, params, completion)
+            // 包装 completion：发起成功后主动兜底拉起「正在呼叫」全屏界面。
+            // 不依赖 activeCall 状态流（某些机型上该流未及时触发，导致主叫无界面）。
+            CallStore.shared.calls(userIdList, mediaType, params, object : CompletionHandler {
+                override fun onSuccess() {
+                    CallLauncher.forceShowOutgoingUI()
+                    completion?.onSuccess()
+                }
+
+                override fun onFailure(code: Int, desc: String) {
+                    completion?.onFailure(code, desc)
+                }
+            })
         }
     }
 
