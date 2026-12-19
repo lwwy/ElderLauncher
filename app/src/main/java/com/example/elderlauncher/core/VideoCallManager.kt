@@ -1,14 +1,15 @@
 package com.example.elderlauncher.core
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.example.elderlauncher.BuildConfig
 import com.example.elderlauncher.data.LocalContacts
 import com.tencent.qcloud.tuikit.tuicallkit.TUICallKit
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContactLoader
-import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import io.trtc.tuikit.atomicxcore.api.CompletionHandler
 import io.trtc.tuikit.atomicxcore.api.call.CallEndReason
 import io.trtc.tuikit.atomicxcore.api.call.CallListener
@@ -69,9 +70,6 @@ object VideoCallManager {
     fun login(context: Context) {
         val app = context.applicationContext
         attachContext(app)
-        // 把 SDK 的来电界面路由日志桥接到本地诊断报告：下次若「不弹接听界面」，
-        // 导出日志即可看到状态路由→来电分支→拉起全屏→CallActivity.onCreate 走到了哪一步。
-        CallKitDiag.setSink { line -> CrashLogger.trace("视频通话[$line]") }
         // 注入「视频账号 userId → 联系人姓名」映射：来电界面优先显示本地姓名，
         // 而不是腾讯云 userId（视频账号）。用户可把视频账号填成中文姓名，也可能填
         // 英文/手机号，无论哪种，来电都显示该联系人在桌面存的姓名。
@@ -152,8 +150,10 @@ object VideoCallManager {
      * 权限（相机/麦克风）由 TUICallKit.calls 内部自动申请，这里无需重复申请。
      */
     fun call(context: Context, targetUserId: String) {
+        CrashLogger.trace("视频通话call入口 target=$targetUserId loggedIn=$loggedIn")
         if (targetUserId.isBlank()) {
             TtsManager.speakNow(context, "没有选择联系人")
+            CrashLogger.trace("视频通话call中止：target为空")
             return
         }
         if (!loggedIn) {
@@ -168,7 +168,12 @@ object VideoCallManager {
         } catch (_: Exception) {
             false
         }
+        val micOk = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        val camOk = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
         val mediaType = if (hasCamera) CallMediaType.Video else CallMediaType.Audio
+        CrashLogger.trace("视频通话call发起中 target=$targetUserId type=$mediaType mic=$micOk cam=$camOk")
 
         // 关键修复：这里必须传 null，不能传 CallParams。
         // 实测证据：传 CallParams(timeout=90) 后，主叫方 SDK 的 activeCall 状态流不再进入

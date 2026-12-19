@@ -23,7 +23,6 @@ import com.tencent.qcloud.tuikit.tuicallkit.R
 import com.tencent.qcloud.tuikit.tuicallkit.call.CallKitAssets
 import com.tencent.qcloud.tuikit.tuicallkit.call.CallKitConfig
 import com.tencent.qcloud.tuikit.tuicallkit.call.CallLauncher
-import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import com.tencent.qcloud.tuikit.tuicallkit.call.aitranscriber.LanguagePickerSheet
 import com.tencent.qcloud.tuikit.tuicallkit.call.aitranscriber.TapHintPill
 import com.tencent.qcloud.tuikit.tuicallkit.call.aitranscriber.TranscriptView
@@ -180,30 +179,16 @@ internal class CallView @JvmOverloads constructor(
 
         lastTranscriptionEnabled = CallKitConfig.shared.enableAITranscriber
         blurBackdrop(defaultAvatarBitmap())
-        val initCallId = CallStore.shared.observerState.activeCall.value.callId
-        val initStatus = CallStore.shared.observerState.selfInfo.value.status
-        // 主叫兜底：activeCall 尚未写入时，用 calls() 传入的对端 ID 判定是否为主叫呼叫界面。
-        val pendingPeer = CallLauncher.pendingOutgoingPeerId
-        val hasActiveCall = initCallId.isNotEmpty()
-        val isFallbackOutgoing = !hasActiveCall && pendingPeer.isNotEmpty()
-        CallKitDiag.log(
-            "CallView",
-            "init: callId=${initCallId.take(8)} status=$initStatus isIncoming=$isIncomingRinging " +
-                "isVideo=$isVideo isMulti=$isMulti pendingPeer=$pendingPeer fallback=$isFallbackOutgoing"
-        )
-        when {
-            isIncomingRinging -> enterRingingMode()
-            isMulti -> enterMultiMode()
-            isVideo || (isFallbackOutgoing && CallStore.shared.observerState.activeCall.value.mediaType == CallMediaType.Video) ->
-                enterVideoCallingMode()
-            else -> enterAudioCallingMode()
+        if (isIncomingRinging) {
+            enterRingingMode()
+        } else if (isMulti) {
+            enterMultiMode()
+        } else if (isVideo) {
+            enterVideoCallingMode()
+        } else {
+            enterAudioCallingMode()
         }
         loadPeerProfile()
-        // activeCall 为空的主叫兜底：直接给 overlay 显示对端 ID / 已映射的姓名，
-        // 否则名字一直是空的，看起来像「没反应」。
-        if (isFallbackOutgoing) {
-            applyFallbackOutgoingName(pendingPeer)
-        }
     }
 
     private fun applyAvatars(avatars: Map<String, String>) {
@@ -501,21 +486,6 @@ internal class CallView @JvmOverloads constructor(
                     .distinctUntilChanged()
                     .collect { enterMultiModeIfNeeded() }
             }
-            // 兜底自愈：CallView 若是在 activeCall 尚为空时创建的（例如 forceShowOutgoingUI
-            // 抢跑），init 里会走空白分支且不再重渲染。这里监听 activeCall 从空变为有效，
-            // 补做一次姓名/头像加载，让界面填上内容。
-            launch {
-                var hadCall = CallStore.shared.observerState.activeCall.value.callId.isNotEmpty()
-                CallStore.shared.observerState.activeCall.collect { call ->
-                    val hasCall = call.callId.isNotEmpty()
-                    if (hasCall && !hadCall && !didEnterMultiMode) {
-                        loadPeerProfile()
-                        identityOverlay?.reload()
-                        videoCallingOverlay?.reload()
-                    }
-                    hadCall = hasCall
-                }
-            }
             launch {
                 CallStore.shared.observerState.networkQualities.collect { qualities ->
                     handleSelfNetworkQuality(qualities[CallStore.shared.observerState.selfInfo.value.id])
@@ -749,11 +719,7 @@ internal class CallView @JvmOverloads constructor(
     private fun enterAudioCallingMode() {
         val overlay = CallIdentityOverlay(context, CallIdentityOverlay.Mode.Calling)
         installOverlay(overlay)
-        // 与主叫/来电模式保持一致：必须 reload，否则 overlay 无内容 → 界面一片空白。
-        // 之前这里漏了 reload，主叫发起瞬间 activeCall 为空时就会命中这个空白分支。
-        overlay.reload()
         identityOverlay = overlay
-        loadPeerProfile()
     }
 
     private fun enterVideoCallingMode() {
@@ -878,20 +844,6 @@ internal class CallView @JvmOverloads constructor(
             return
         }
         blurBackdrop(bitmap, MULTI_BACKDROP_BLUR_RADIUS, MULTI_BACKDROP_BRIGHTNESS)
-    }
-
-    /**
-     * 主叫兜底：activeCall 为空时，用 calls() 传入的对端 userId 显示「正在呼叫 XX」。
-     * 复用本地联系人姓名映射（与来电一致），映射不到就显示 userId。
-     */
-    private fun applyFallbackOutgoingName(peerId: String) {
-        if (peerId.isEmpty()) return
-        identityOverlay?.setName(peerId)
-        CallKitContactLoader.load(listOf(peerId)) { _, nickname, _, _ ->
-            val name = if (nickname.isNullOrEmpty()) peerId else nickname
-            identityOverlay?.setName(name)
-            CallKitDiag.log("CallView", "主叫兜底姓名: $peerId -> $name")
-        }
     }
 
     private fun loadPeerProfile() {

@@ -327,12 +327,14 @@ class HomeActivity : AppCompatActivity() {
 
     /** 发起视频：先校验登录态与视频账号，任一不满足都给语音提示而非静默失败。 */
     private fun startVideoCall(contact: LocalContacts.Contact) {
+        CrashLogger.trace("视频通话startVideoCall name=${contact.name} account='${contact.videoUserId}' loggedIn=${VideoCallManager.isLoggedIn()}")
         val hint = when {
             !VideoCallManager.isLoggedIn() -> getString(R.string.video_call_not_ready)
             contact.videoUserId.isBlank() -> getString(R.string.video_account_missing)
             else -> null
         }
         if (hint != null) {
+            CrashLogger.trace("视频通话startVideoCall中止 hint=$hint")
             Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
             TtsManager.speakNow(this, hint)
             return

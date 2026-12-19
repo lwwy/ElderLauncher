@@ -17,7 +17,6 @@ import com.tencent.qcloud.tuikit.tuicallkit.R
 import com.tencent.qcloud.tuikit.tuicallkit.call.CallKeepAliveService
 import com.tencent.qcloud.tuikit.tuicallkit.call.CallKitConfig
 import com.tencent.qcloud.tuikit.tuicallkit.call.CallWindow
-import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitToast
 import io.trtc.tuikit.atomicxcore.api.call.CallMediaType
 import io.trtc.tuikit.atomicxcore.api.call.CallParticipantStatus
@@ -44,7 +43,6 @@ internal class CallActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CallKitDiag.log("CallActivity", "onCreate 开始")
         applyShowWhenLocked()
         applyScreenOrientation()
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -59,7 +57,6 @@ internal class CallActivity : AppCompatActivity() {
         callView.isRestoredFromFloat = CallWindow.consumeReturnedFromFloat()
         setContentView(callView)
         CallWindow.attach(this)
-        CallKitDiag.log("CallActivity", "onCreate 完成 setContentView+attach")
         wirePanelPermissions(callView)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
