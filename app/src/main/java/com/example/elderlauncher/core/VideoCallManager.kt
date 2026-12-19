@@ -57,12 +57,19 @@ object VideoCallManager {
         // 英文/手机号，无论哪种，来电都显示该联系人在桌面存的姓名。
         CallKitContactLoader.setNameProvider { userId ->
             if (userId.isBlank()) return@setNameProvider null
-            (0 until LocalContacts.COUNT).firstNotNullOfOrNull { i ->
-                LocalContacts.get(app, i)
-                    ?.takeIf { it.videoEnabled && it.videoUserId == userId }
-                    ?.name
-                    ?.takeIf { it.isNotBlank() }
+            // 来电显示姓名，与「拨打时可选视频」开关无关（开关只影响老人主动拨打时
+            // 是否多一个视频选项），因此这里不检查 videoEnabled。
+            // 子女账号可能填在「视频账号」或「电话」任一字段，两者都尝试匹配（忽略大小写/首尾空格）。
+            val matched = (0 until LocalContacts.COUNT).firstNotNullOfOrNull { i ->
+                LocalContacts.get(app, i)?.let { c ->
+                    val idHit = c.videoUserId.trim().equals(userId.trim(), ignoreCase = true) ||
+                        c.phone.trim().equals(userId.trim(), ignoreCase = true)
+                    if (idHit) c.name.takeIf { it.isNotBlank() } else null
+                }
             }
+            Log.i(TAG, "来电姓名映射: userId=$userId -> ${matched ?: "未命中(显示账号)"}")
+            CrashLogger.trace("来电姓名映射 userId=$userId -> ${matched ?: "未命中"}")
+            matched
         }
         val sdkAppId = BuildConfig.CALL_SDK_APP_ID
         val userId = BuildConfig.CALL_USER_ID

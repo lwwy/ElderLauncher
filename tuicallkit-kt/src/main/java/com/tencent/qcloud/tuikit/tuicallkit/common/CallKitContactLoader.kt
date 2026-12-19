@@ -33,37 +33,31 @@ object CallKitContactLoader {
         if (userIDs.isEmpty()) {
             return
         }
-        // 先取本地姓名映射（同步、无网络），通话界面会立即用它替换 userId
-        val localNames = userIDs.associate { id -> id to nameProvider?.invoke(id) }
+        // 先取本地姓名映射（同步、无网络）
+        val localNames = userIDs.associate { id ->
+            id to nameProvider?.invoke(id)?.takeIf { it.isNotEmpty() }
+        }
+        // 关键：本地姓名立即回调一次，不依赖腾讯云云端回调。
+        // 这样即使没配用户资料 / 无好友关系 / 云端无响应，来电也立刻显示姓名而非账号。
+        for (id in userIDs) {
+            val local = localNames[id]
+            if (!local.isNullOrEmpty()) {
+                mainHandler.post { onProfile(id, local, null, null) }
+            }
+        }
+        // 再走云端：补昵称与头像。本地已命中的用户仍用本地姓名，避免被云端昵称覆盖。
         ContactStore.shared.getContactInfo(userIDs, object : GetContactInfoCompletionHandler {
             override fun onSuccess(contactInfoList: List<ContactInfo>) {
                 for (info in contactInfoList) {
-                    // 本地姓名优先；没有本地映射才用云端昵称
-                    val nickname = localNames[info.userID]?.takeIf { it.isNullOrEmpty().not() }
-                        ?: info.nickname
+                    val nickname = localNames[info.userID] ?: info.nickname
                     val avatarURL = info.avatarURL
                     loadAvatar(avatarURL) { bitmap -> onProfile(info.userID, nickname, avatarURL, bitmap) }
-                }
-                // 云端没返回资料的用户：若本地有姓名，也要回调一次让界面显示姓名
-                for (id in userIDs) {
-                    if (contactInfoList.none { it.userID == id }) {
-                        val local = localNames[id]
-                        if (!local.isNullOrEmpty()) {
-                            mainHandler.post { onProfile(id, local, null, null) }
-                        }
-                    }
                 }
             }
 
             override fun onFailure(code: Int, desc: String) {
                 logger.warn("getContactInfo failed: code=$code desc=$desc")
-                // 查询失败时也要用本地姓名兜底，避免来电一直显示 userId
-                for (id in userIDs) {
-                    val local = localNames[id]
-                    if (!local.isNullOrEmpty()) {
-                        mainHandler.post { onProfile(id, local, null, null) }
-                    }
-                }
+                // 本地姓名已在上面立即回调，这里只记录，无需重复。
             }
         })
     }
