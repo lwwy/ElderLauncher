@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.tencent.qcloud.tuikit.tuicallkit.R
 import com.tencent.qcloud.tuikit.tuicallkit.call.incoming.IncomingBannerView
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContext
+import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitLogger
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitPermission
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitToast
@@ -332,6 +333,11 @@ internal object CallLauncher {
         val selfID = LoginStore.shared.loginState.loginUserInfo.value?.userID.orEmpty()
         val isOutgoing = call.inviterId.isNotEmpty() && call.inviterId == selfID
         val status = CallStore.shared.observerState.selfInfo.value.status
+        CallKitDiag.log(
+            "CallLauncher",
+            "状态路由 callId=${call.callId.take(8)} status=$status isOutgoing=$isOutgoing " +
+                "inviter=${call.inviterId.take(8)} media=${call.mediaType}"
+        )
 
         if (call.callId.isEmpty()) {
             dismissAllCallUI()
@@ -373,11 +379,16 @@ internal object CallLauncher {
         val isLocked = CallKitContext.isScreenLocked()
         val bannerEnabled = CallKitConfig.shared.enableIncomingBanner
         logger.info("routeIncoming locked=$isLocked background=$isBackground bannerEnabled=$bannerEnabled")
+        CallKitDiag.log(
+            "CallLauncher",
+            "来电分支 locked=$isLocked background=$isBackground banner=$bannerEnabled " +
+                "uiShowing=${CallWindow.isShowing} bannerShowing=${CallWindow.isBannerShowing}"
+        )
         when {
-            isLocked -> showCallViewIfNeeded()
-            isBackground && bannerEnabled -> Unit
-            isBackground -> showCallViewIfNeeded()
-            else -> showForegroundIncoming()
+            isLocked -> { CallKitDiag.log("CallLauncher", "锁屏→全屏"); showCallViewIfNeeded() }
+            isBackground && bannerEnabled -> CallKitDiag.log("CallLauncher", "后台+横幅→仅响铃,等回前台补弹")
+            isBackground -> { CallKitDiag.log("CallLauncher", "后台无横幅→全屏"); showCallViewIfNeeded() }
+            else -> { CallKitDiag.log("CallLauncher", "前台→全屏"); showForegroundIncoming() }
         }
     }
 
@@ -424,8 +435,10 @@ internal object CallLauncher {
 
     private fun showCallViewIfNeeded() {
         if (CallWindow.isShowing) {
+            CallKitDiag.log("CallLauncher", "showCallView: 界面已在显示,跳过")
             return
         }
+        CallKitDiag.log("CallLauncher", "showCallView: 拉起全屏 CallActivity")
         CallWindow.showFullScreen()
     }
 

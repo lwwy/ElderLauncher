@@ -15,6 +15,7 @@ import com.tencent.qcloud.tuikit.tuicallkit.call.callview.CallActivity
 import com.tencent.qcloud.tuikit.tuicallkit.call.incoming.IncomingBannerView
 import com.tencent.qcloud.tuikit.tuicallkit.call.minimized.CallFloatWindow
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContext
+import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitLogger
 import com.tencent.qcloud.tuikit.tuicallkit.common.dp
 import io.trtc.tuikit.atomicxcore.api.call.CallParticipantStatus
@@ -60,11 +61,19 @@ internal object CallWindow {
 
     fun showFullScreen() {
         if (isShowing) {
+            CallKitDiag.log("CallWindow", "showFullScreen: isShowing=true,跳过")
             return
         }
         val context = CallKitContext.requireContext()
         val intent = Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        CallKitDiag.log("CallWindow", "showFullScreen: startActivity(CallActivity) NEW_TASK")
+        try {
+            context.startActivity(intent)
+            CallKitDiag.log("CallWindow", "showFullScreen: startActivity 已调用")
+        } catch (e: Throwable) {
+            CallKitDiag.log("CallWindow", "showFullScreen: startActivity 失败 ${e.javaClass.simpleName}: ${e.message}")
+            throw e
+        }
     }
 
     fun dismiss() {

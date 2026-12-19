@@ -8,6 +8,7 @@ import com.example.elderlauncher.BuildConfig
 import com.example.elderlauncher.data.LocalContacts
 import com.tencent.qcloud.tuikit.tuicallkit.TUICallKit
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContactLoader
+import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import io.trtc.tuikit.atomicxcore.api.CompletionHandler
 import io.trtc.tuikit.atomicxcore.api.call.CallEndReason
 import io.trtc.tuikit.atomicxcore.api.call.CallListener
@@ -44,11 +45,22 @@ object VideoCallManager {
 
     /**
      * 呼叫等待超时（秒）：主叫方等待对方接听的最长时间。
-     * 之前没显式设置时走 SDK 默认值（约 30 秒），老人听不清、接听慢，
-     * 很容易在接起前就被自动挂断。这里显式放大到 90 秒。
-     * 注意：真正生效的是「发起呼叫一方」的 timeout，因此子女端 Web 也必须同步设置。
+     * SDK 的 calls() 在 params=null 时 timeout 取 30 秒（见 atomicx-core 字节码），
+     * 这正是「老人还没接起就被自动挂断（20~30 秒）」的根因。显式传 CallParams 后
+     * 用本值，老人听不清、接听慢也来得及。真正生效的是「发起呼叫一方」的 timeout，
+     * 因此子女端 Web 也设为 90 秒。
      */
     private const val CALL_TIMEOUT_SEC = 90
+
+    /**
+     * 来电监听器的强引用。
+     *
+     * 关键：SDK 的 CallStore.addListener 内部用 WeakReference 持有 listener，
+     * 若只是 new 一个匿名对象传进去、不保留强引用，GC 一次后回调就全部失效 ——
+     * 表现为「来电没有任何提示 / 诊断日志里没有 onCallReceived」，且时好时坏。
+     * 这里用 object 字段强引用持有，确保回调在整个进程生命周期内有效。
+     */
+    private var incomingListener: CallListener? = null
 
     /** 最近一次通话开始的时刻（SystemClock.elapsedRealtime），用于计算挂断前经历了多久 */
     @Volatile
@@ -67,6 +79,9 @@ object VideoCallManager {
     fun login(context: Context) {
         val app = context.applicationContext
         attachContext(app)
+        // 把 SDK 的来电界面路由日志桥接到本地诊断报告：下次若「不弹接听界面」，
+        // 导出日志即可看到状态路由→来电分支→拉起全屏→CallActivity.onCreate 走到了哪一步。
+        CallKitDiag.setSink { line -> CrashLogger.trace("视频通话[$line]") }
         // 注入「视频账号 userId → 联系人姓名」映射：来电界面优先显示本地姓名，
         // 而不是腾讯云 userId（视频账号）。用户可把视频账号填成中文姓名，也可能填
         // 英文/手机号，无论哪种，来电都显示该联系人在桌面存的姓名。
@@ -185,7 +200,9 @@ object VideoCallManager {
     private fun registerIncomingListener() {
         if (listenerRegistered) return
         try {
-            CallStore.shared.addListener(object : CallListener() {
+            // SDK 内部用 WeakReference 持有 listener，必须在 object 上保留强引用，
+            // 否则 GC 后回调失效（来电无提示、无日志）。见 incomingListener 字段注释。
+            val listener = object : CallListener() {
                 override fun onCallReceived(callId: String, mediaType: CallMediaType, userData: String) {
                     super.onCallReceived(callId, mediaType, userData)
                     // 被叫方收到来电也记一次起始时刻，便于算「响铃多久被挂断」
@@ -224,7 +241,9 @@ object VideoCallManager {
                     )
                     Log.i(TAG, "onCallEnded reason=${reason.name} dur=${dur}s")
                 }
-            })
+            }
+            incomingListener = listener
+            CallStore.shared.addListener(listener)
             listenerRegistered = true
         } catch (e: Throwable) {
             Log.w(TAG, "注册来电监听失败：${e.message}")

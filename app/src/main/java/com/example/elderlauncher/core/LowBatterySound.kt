@@ -69,15 +69,19 @@ object LowBatterySound {
     /**
      * 把 app 内嵌的提示音（res/raw/low_battery_tone.mp3）安装为默认音源。
      *
-     * 用户明确要求：提示音打包进 app，不再提供自定义选择。实现上复用既有私有 tone 文件
-     * 通道——启动时把内嵌音频复制过去，于是 [hasCustom] 为 true、[play] 直接播内嵌音频，
-     * 无需改动 [LowBatteryAnnouncer] 的播报 / 去重 / 免打扰逻辑（单测语义保持不变）。
+     * 用户明确要求：提示音打包进 app，不再提供自定义选择，默认就是这段内嵌音频。
+     * 实现上复用既有私有 tone 文件通道——启动时把内嵌音频复制过去，于是 [hasCustom]
+     * 为 true、[play] 直接播内嵌音频，无需改动 [LowBatteryAnnouncer] 的播报 / 去重 /
+     * 免打扰逻辑（单测语义保持不变）。
      *
-     * 幂等：若目标文件已存在且非空则跳过，避免每次启动都重写 34KB。
+     * 覆盖策略：只要当前音源不是「内置」就强制覆盖。因为老版本可能存过用户自定义的
+     * 提示音（私有 tone 文件已存在），若沿用「有文件就跳过」会继续播旧自定义音频——
+     * 正是用户反馈的「还是原来的自定义提示音」。只有 displayName 已是内置名且文件在，
+     * 才跳过重写，避免每次启动都复制 34KB。
      * 失败只记录日志不崩溃，播报仍可回退 TTS（见 [LowBatteryAnnouncer.speak]）。
      */
     fun installBundled(ctx: Context) {
-        if (hasCustom(ctx)) return
+        if (BUNDLED_TONE_NAME == displayName(ctx) && hasCustom(ctx)) return
         try {
             ctx.resources.openRawResource(R.raw.low_battery_tone).use { input ->
                 val result = saveFromStream(ctx, input, BUNDLED_TONE_NAME)
@@ -220,7 +224,8 @@ object LowBatterySound {
                 start()
             }
             current = mp
-            CrashLogger.trace("低电量播报：播放自定义提示音")
+            val source = if (BUNDLED_TONE_NAME == displayName(ctx)) "内置提示音" else "自定义提示音"
+            CrashLogger.trace("低电量播报：播放$source")
             true
         } catch (e: Exception) {
             CrashLogger.trace(
