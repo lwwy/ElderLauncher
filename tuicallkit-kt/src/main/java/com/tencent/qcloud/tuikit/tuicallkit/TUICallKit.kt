@@ -63,7 +63,7 @@ open class TUICallKit {
             // 不依赖 activeCall 状态流（某些机型上该流未及时触发，导致主叫无界面）。
             CallStore.shared.calls(userIdList, mediaType, params, object : CompletionHandler {
                 override fun onSuccess() {
-                    CallLauncher.forceShowOutgoingUI()
+                    CallLauncher.forceShowOutgoingUI(userIdList.firstOrNull().orEmpty())
                     completion?.onSuccess()
                 }
 

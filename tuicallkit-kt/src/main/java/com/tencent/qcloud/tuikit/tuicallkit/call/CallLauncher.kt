@@ -50,6 +50,16 @@ internal object CallLauncher {
     private var incomingPermissionInFlight = false
     private var permissionGeneration = 0
 
+    /**
+     * 主叫方「正在呼叫」界面对端 ID。
+     * 某些机型上 SDK 的 activeCall 状态流在呼叫发起后不更新，CallView 便拿不到对端信息而
+     * 显示空白。这里由 calls() 成功时直接写入对端 ID，CallView 创建时若 activeCall 为空
+     * 就用它兜底渲染，保证「正在呼叫 XX」界面一定可见。
+     */
+    @Volatile
+    var pendingOutgoingPeerId: String = ""
+        private set
+
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private val callListener = object : CallListener() {
@@ -282,10 +292,25 @@ internal object CallLauncher {
      * 导致点呼叫后主叫方自己不显示界面。这里在 calls() 成功后由 TUICallKit 主动调用，
      * 作为状态流之外的兜底，确保界面一定弹出。若当前已有通话界面则不重复拉起。
      */
-    fun forceShowOutgoingUI() {
+    fun forceShowOutgoingUI(peerId: String = "") {
+        pendingOutgoingPeerId = peerId
         scope.launch {
-            delay(120)
-            CallKitDiag.log("CallLauncher", "forceShowOutgoingUI: 主动兜底拉起主叫界面")
+            // 关键：不能抢在 SDK 写入 activeCall 之前拉起界面。
+            // CallView 只在 init 时读一次 activeCall 决定渲染哪个模式；若此时为空，
+            // 就走空白分支且之后再不重渲染 —— 表现为「界面弹了但一片空白」。
+            // 这里轮询等待 activeCall.callId 真正写入（最多 3 秒），再拉起界面。
+            var waited = 0
+            while (CallStore.shared.observerState.activeCall.value.callId.isEmpty() && waited < 3000) {
+                delay(100)
+                waited += 100
+            }
+            val state = CallStore.shared.observerState
+            val callId = state.activeCall.value.callId
+            val status = state.selfInfo.value.status
+            CallKitDiag.log(
+                "CallLauncher",
+                "forceShowOutgoingUI: activeCall.callId=${callId.take(8)} status=$status 等待=${waited}ms"
+            )
             try {
                 showCallViewIfNeeded()
             } catch (t: Throwable) {
