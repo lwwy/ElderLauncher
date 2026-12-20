@@ -88,6 +88,8 @@ object VideoCallManager {
                 // 初始化 TUICallKit 单例（官方 createInstance 返回 TUICallKitImpl，内部注册来电监听）
                 val kit = TUICallKit.createInstance(app)
                 kit.enableIncomingBanner(true)
+                // 适老化来电界面：全屏上下红/绿大按钮（官方 CallAdapter 定制入口）
+                kit.setAdapter(ElderCallAdapter())
                 // 设置本端昵称，便于对端来电界面显示名字
                 kit.setSelfInfo(resolveNameForUser(app, userId), null, null)
                 registerIncomingObserver()
