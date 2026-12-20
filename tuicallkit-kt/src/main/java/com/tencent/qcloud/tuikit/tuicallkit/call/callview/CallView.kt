@@ -186,17 +186,21 @@ internal class CallView @JvmOverloads constructor(
         val pendingPeer = CallLauncher.pendingOutgoingPeerId
         val hasActiveCall = initCallId.isNotEmpty()
         val isFallbackOutgoing = !hasActiveCall && pendingPeer.isNotEmpty()
-        // 兜底媒体类型必须用 calls() 传入的真实值：activeCall 为空时其 mediaType 默认为 Audio，
+        // 被叫兜底：activeCall 为空但 onCallReceived 写入了来电数据 → 渲染红绿接听/挂断界面。
+        val pendingIncoming = CallLauncher.pendingIncomingCallId
+        val isFallbackIncoming = !hasActiveCall && pendingIncoming.isNotEmpty()
+        // 兜底媒体类型必须用回调/calls() 传入的真实值：activeCall 为空时其 mediaType 默认为 Audio，
         // 若用它会把视频呼叫错误地渲染成音频界面（用户看到「没画面」）。
         val fallbackIsVideo = CallLauncher.pendingOutgoingMediaType == CallMediaType.Video
         CallKitDiag.log(
             "CallView",
             "init: callId=${initCallId.take(8)} status=$initStatus isIncoming=$isIncomingRinging " +
                 "isVideo=$isVideo isMulti=$isMulti pendingPeer=$pendingPeer fallback=$isFallbackOutgoing " +
-                "fallbackIsVideo=$fallbackIsVideo"
+                "fallbackIsVideo=$fallbackIsVideo pendingIncoming=${pendingIncoming.take(8)} " +
+                "fallbackIncoming=$isFallbackIncoming"
         )
         when {
-            isIncomingRinging -> enterRingingMode()
+            isIncomingRinging || isFallbackIncoming -> enterRingingMode()
             isMulti -> enterMultiMode()
             isVideo || (isFallbackOutgoing && fallbackIsVideo) ->
                 enterVideoCallingMode()
@@ -207,6 +211,10 @@ internal class CallView @JvmOverloads constructor(
         // 否则名字一直是空的，看起来像「没反应」。
         if (isFallbackOutgoing) {
             applyFallbackOutgoingName(pendingPeer)
+        }
+        // 被叫兜底：用 onCallReceived 写入的来电人姓名显示，保证红绿按钮上有名字。
+        if (isFallbackIncoming) {
+            applyFallbackIncomingName(CallLauncher.pendingIncomingName)
         }
     }
 
@@ -895,6 +903,24 @@ internal class CallView @JvmOverloads constructor(
             val name = if (nickname.isNullOrEmpty()) peerId else nickname
             identityOverlay?.setName(name)
             CallKitDiag.log("CallView", "主叫兜底姓名: $peerId -> $name")
+        }
+    }
+
+    /**
+     * 被叫兜底：activeCall 为空时，用 onCallReceived 写入的来电人 ID 显示姓名。
+     * 若能映射到本地联系人则显示联系人姓名，否则显示 ID。
+     */
+    private fun applyFallbackIncomingName(inviterId: String) {
+        CallKitDiag.log("CallView", "来电兜底姓名: inviterId=$inviterId")
+        if (inviterId.isEmpty()) {
+            identityOverlay?.setName("来电")
+            return
+        }
+        identityOverlay?.setName(inviterId)
+        CallKitContactLoader.load(listOf(inviterId)) { _, nickname, _, _ ->
+            val name = if (nickname.isNullOrEmpty()) inviterId else nickname
+            identityOverlay?.setName(name)
+            CallKitDiag.log("CallView", "来电兜底姓名映射: $inviterId -> $name")
         }
     }
 

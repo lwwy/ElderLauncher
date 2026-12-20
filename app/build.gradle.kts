@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.elderlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 35
-        versionName = "1.2.21"
+        versionCode = 36
+        versionName = "1.2.22"
 
         // 视频通话身份配置：SDKAppID 为你提供的 1600179368；
         // userId/userSig 从本地 local.properties 读取（不进仓库）
@@ -34,9 +34,9 @@ android {
         buildConfigField("String", "CALL_USER_SIG", "\"$callUserSig\"")
 
         // TUICallKit/TRTC/IM 的 native so 默认含 5 种 ABI，包体可达 120MB。
-        // 老人机几乎都是 arm64-v8a 或 armeabi-v7a，只保留这两种可显著减小安装包。
+        // 只保留 arm64-v8a（测试机小米 25053RT47C 即 arm64），可再砍掉约 19MB。
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a")
         }
     }
 

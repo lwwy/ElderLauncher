@@ -68,22 +68,52 @@ internal object CallLauncher {
     var pendingOutgoingMediaType: CallMediaType = CallMediaType.Audio
         private set
 
+    /**
+     * 被叫方「来电」兜底数据。某些机型上 activeCall 状态流在收到来电后不更新，
+     * routeToCurrentState 看到 callId 为空会把界面关掉。这里由 onCallReceived 回调
+     * 直接写入来电 callId/mediaType，主动拉起来电界面并渲染红绿大按钮，不依赖状态流。
+     */
+    @Volatile
+    var pendingIncomingCallId: String = ""
+        private set
+
+    @Volatile
+    var pendingIncomingMediaType: CallMediaType = CallMediaType.Audio
+        private set
+
+    /** 来电人姓名兜底：若 activeCall.inviterId 尚不可用，先用它显示。 */
+    @Volatile
+    var pendingIncomingName: String = ""
+        private set
+
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private val callListener = object : CallListener() {
         override fun onCallReceived(callId: String, mediaType: CallMediaType, userData: String) {
             super.onCallReceived(callId, mediaType, userData)
-            // 双保险：来电时也主动路由一次。callListener 是 object 常驻字段（SDK 强引用，
-            // 不会被 GC），即使状态流 collect 因意外失效，被叫界面仍能弹出。
-            // 延后一点等 activeCall 状态写入完成。
+            // 无条件入口日志：确认来电回调到底有没有到达 SDK 层（诊断被叫无反应的关键）。
+            CallKitDiag.log(
+                "CallLauncher",
+                "onCallReceived 到达 callId=${callId.take(8)} media=$mediaType userData=$userData"
+            )
+            // 不依赖状态流：直接写入来电兜底数据并主动拉起全屏来电界面。
+            pendingIncomingCallId = callId
+            pendingIncomingMediaType = mediaType
+            // 尝试从 userData / activeCall 取出来电人姓名做兜底显示。
+            val inviter = CallStore.shared.observerState.activeCall.value.inviterId
+            pendingIncomingName = inviter
             scope.launch {
                 delay(80)
+                // 先按兜底数据主动拉界面（哪怕 activeCall 状态流没更新）；
+                // 再走一次安全路由，若状态流正常则由它接管。
+                forceShowIncomingUI()
                 safeRoute()
             }
         }
 
         override fun onCallStarted(callId: String, mediaType: CallMediaType) {
             super.onCallStarted(callId, mediaType)
+            CallKitDiag.log("CallLauncher", "onCallStarted 到达 callId=${callId.take(8)} media=$mediaType")
             scope.launch {
                 delay(80)
                 safeRoute()
@@ -346,15 +376,33 @@ internal object CallLauncher {
 
     fun hangup() {
         val callId = CallStore.shared.observerState.activeCall.value.callId
-        if (isHangingUp || callId.isEmpty()) {
+        CallKitDiag.log(
+            "CallLauncher",
+            "hangup 点击: activeCall.callId=${callId.take(8)} " +
+                "主叫兜底=${pendingOutgoingPeerId.isNotEmpty()} 来电兜底=${pendingIncomingCallId.isNotEmpty()} " +
+                "isHangingUp=$isHangingUp"
+        )
+        if (isHangingUp) {
             return
         }
+        // 关键修复：不再因 activeCall.callId 为空而 return。
+        // 兜底渲染界面下状态流不更新、callId 恒为空，但底层 SDK 通话是真实存在的
+        // （对方确实收到了来电），CallStore.shared.hangup() 挂断的是当前通话，
+        // 不依赖这个 callId 参数。拦住它会导致「挂断按钮点了没反应」。
         isHangingUp = true
         CallStore.shared.hangup(object : CompletionHandler {
-            override fun onSuccess() = resetHangingUp()
+            override fun onSuccess() {
+                CallKitDiag.log("CallLauncher", "hangup 成功，主动关闭通话界面")
+                resetHangingUp()
+                // 状态流不更新时 onCallEnded 可能不来，主动关界面，避免卡在呼叫页。
+                scope.launch { dismissAllCallUI() }
+            }
             override fun onFailure(code: Int, desc: String) {
                 logger.error("hangup failed: code=$code desc=$desc")
+                CallKitDiag.log("CallLauncher", "hangup 失败 code=$code desc=$desc，仍主动关闭界面")
                 resetHangingUp()
+                // 即便 SDK 报失败（如无活跃通话），也关掉界面，保证按钮一定有效果。
+                scope.launch { dismissAllCallUI() }
             }
         })
     }
@@ -428,7 +476,14 @@ internal object CallLauncher {
         )
 
         if (call.callId.isEmpty()) {
-            dismissAllCallUI()
+            // 状态流不更新时机型上，呼叫/来电已通过兜底数据拉起了界面，
+            // 此时 activeCall.callId 仍为空。若在这里直接 dismiss，会把刚弹出的
+            // 来电/呼叫界面立刻关掉，表现为「被叫没有任何反应」。有兜底数据时保留界面。
+            val hasFallbackUI = pendingOutgoingPeerId.isNotEmpty() || pendingIncomingCallId.isNotEmpty()
+            CallKitDiag.log("CallLauncher", "状态路由 callId空 hasFallbackUI=$hasFallbackUI")
+            if (!hasFallbackUI) {
+                dismissAllCallUI()
+            }
             return
         }
         if (call.callId == joiningCallId && joiningCallId.isNotEmpty() &&
@@ -519,6 +574,30 @@ internal object CallLauncher {
             showCallViewIfNeeded()
         }
         CallWindow.showBanner(banner)
+    }
+
+    /**
+     * 被叫方主动拉起来电全屏界面（不依赖 activeCall 状态流）。
+     * 由 onCallReceived 回调直接触发：写入 pendingIncoming* 兜底数据后立即拉起 CallActivity，
+     * CallView 创建时若 activeCall 为空，会用 pending 数据渲染红绿接听/挂断大按钮。
+     */
+    private fun forceShowIncomingUI() {
+        CallKitDiag.log(
+            "CallLauncher",
+            "forceShowIncomingUI: callId=${pendingIncomingCallId.take(8)} media=$pendingIncomingMediaType " +
+                "uiShowing=${CallWindow.isShowing}"
+        )
+        if (CallWindow.isShowing) {
+            return
+        }
+        try {
+            CallWindow.showFullScreen()
+        } catch (t: Throwable) {
+            CallKitDiag.log(
+                "CallLauncher",
+                "forceShowIncomingUI 异常(已隔离): ${t.javaClass.simpleName} ${t.message}"
+            )
+        }
     }
 
     private fun showCallViewIfNeeded() {
