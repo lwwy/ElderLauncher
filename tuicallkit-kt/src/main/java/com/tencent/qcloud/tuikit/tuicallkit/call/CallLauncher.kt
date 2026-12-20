@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.tencent.qcloud.tuikit.tuicallkit.R
 import com.tencent.qcloud.tuikit.tuicallkit.call.incoming.IncomingBannerView
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContext
+import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitLogger
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitPermission
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitToast
@@ -49,11 +50,58 @@ internal object CallLauncher {
     private var incomingPermissionInFlight = false
     private var permissionGeneration = 0
 
+    /**
+     * 主叫方「正在呼叫」界面对端 ID。
+     * 某些机型上 SDK 的 activeCall 状态流在呼叫发起后不更新，CallView 便拿不到对端信息而
+     * 显示空白。这里由 calls() 成功时直接写入对端 ID，CallView 创建时若 activeCall 为空
+     * 就用它兜底渲染，保证「正在呼叫 XX」界面一定可见。
+     */
+    @Volatile
+    var pendingOutgoingPeerId: String = ""
+        private set
+
+    /**
+     * 主叫兜底媒体类型。activeCall 为空时 CallView 不能用 activeCall.mediaType（默认 Audio）
+     * 判断视频/音频，必须用 calls() 传入的真实 mediaType，否则视频呼叫会错误地显示音频界面。
+     */
+    @Volatile
+    var pendingOutgoingMediaType: CallMediaType = CallMediaType.Audio
+        private set
+
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private val callListener = object : CallListener() {
+        override fun onCallReceived(callId: String, mediaType: CallMediaType, userData: String) {
+            super.onCallReceived(callId, mediaType, userData)
+            // 双保险：来电时也主动路由一次。callListener 是 object 常驻字段（SDK 强引用，
+            // 不会被 GC），即使状态流 collect 因意外失效，被叫界面仍能弹出。
+            // 延后一点等 activeCall 状态写入完成。
+            scope.launch {
+                delay(80)
+                safeRoute()
+            }
+        }
+
+        override fun onCallStarted(callId: String, mediaType: CallMediaType) {
+            super.onCallStarted(callId, mediaType)
+            scope.launch {
+                delay(80)
+                safeRoute()
+            }
+        }
+
         override fun onCallEnded(callId: String, mediaType: CallMediaType, reason: CallEndReason, userId: String) {
             scope.launch { handleCallEnded(reason, userId) }
+        }
+    }
+
+    /** routeToCurrentState 的异常安全包装：任何异常都隔离，绝不让调用方协程死亡。 */
+    private fun safeRoute() {
+        try {
+            routeToCurrentState()
+        } catch (t: Throwable) {
+            logger.error("safeRoute failed: ${t.javaClass.simpleName} ${t.message}")
+            CallKitDiag.log("CallLauncher", "safeRoute 异常(已隔离): ${t.javaClass.simpleName} ${t.message}")
         }
     }
 
@@ -64,7 +112,14 @@ internal object CallLauncher {
                 CallStore.shared.observerState.selfInfo
             ) { call, self -> "${call.callId}|${self.status}|${call.inviterId}|${call.mediaType}" }
                 .distinctUntilChanged()
-                .collect { routeToCurrentState() }
+                .collect {
+                    // 关键：这个 collect 是「主叫/被叫界面弹出」的核心驱动源。
+                    // 之前启动首次路由（callId 为空 → dismissAllCallUI，此时 native 引擎可能
+                    // 尚未就绪）或日志桥写入失败时抛异常，会让整个协程在 SupervisorJob 下
+                    // 永久死亡且不重启 —— 表现为主叫、被叫都不弹任何界面。
+                    // safeRoute 把单次异常隔离掉，保证协程存活；下次状态变化会重新路由。
+                    safeRoute()
+                }
         }
         CallStore.shared.addListener(callListener)
         CallKitContext.addTopActivityObserver { activity ->
@@ -239,6 +294,40 @@ internal object CallLauncher {
         appliedLanguage = null
     }
 
+    /**
+     * 主动拉起「正在呼叫」全屏界面（主叫方）。
+     * 背景：某些机型/版本下 activeCall 状态流在进入 Waiting 时未触发 collect，
+     * 导致点呼叫后主叫方自己不显示界面。这里在 calls() 成功后由 TUICallKit 主动调用，
+     * 作为状态流之外的兜底，确保界面一定弹出。若当前已有通话界面则不重复拉起。
+     */
+    fun forceShowOutgoingUI(peerId: String = "", mediaType: CallMediaType = CallMediaType.Video) {
+        pendingOutgoingPeerId = peerId
+        pendingOutgoingMediaType = mediaType
+        scope.launch {
+            // 只做很短的整形等待（让 onSuccess 回调栈、权限回调退出，避免 View 初始化竞态），
+            // 不再苦等 activeCall 写入：实测该机型上 activeCall 状态流在呼叫后根本不更新，
+            // 等 3 秒也是空等，只会让用户觉得「点了半天没反应」。CallView 已有 pendingPeer
+            // 兜底渲染，activeCall 为空也能显示「正在呼叫 XX」，所以立即拉起即可。
+            delay(150)
+            val state = CallStore.shared.observerState
+            val callId = state.activeCall.value.callId
+            val status = state.selfInfo.value.status
+            CallKitDiag.log(
+                "CallLauncher",
+                "forceShowOutgoingUI: peer=$peerId media=$mediaType activeCall.callId=${callId.take(8)} " +
+                    "status=$status 走兜底渲染=${callId.isEmpty()}"
+            )
+            try {
+                showCallViewIfNeeded()
+            } catch (t: Throwable) {
+                CallKitDiag.log(
+                    "CallLauncher",
+                    "forceShowOutgoingUI 异常(已隔离): ${t.javaClass.simpleName} ${t.message}"
+                )
+            }
+        }
+    }
+
     fun join(callId: String, completion: CompletionHandler?) {
         joiningCallId = callId
         CallStore.shared.join(callId, object : CompletionHandler {
@@ -332,6 +421,11 @@ internal object CallLauncher {
         val selfID = LoginStore.shared.loginState.loginUserInfo.value?.userID.orEmpty()
         val isOutgoing = call.inviterId.isNotEmpty() && call.inviterId == selfID
         val status = CallStore.shared.observerState.selfInfo.value.status
+        CallKitDiag.log(
+            "CallLauncher",
+            "状态路由 callId=${call.callId.take(8)} status=$status isOutgoing=$isOutgoing " +
+                "inviter=${call.inviterId.take(8)} media=${call.mediaType}"
+        )
 
         if (call.callId.isEmpty()) {
             dismissAllCallUI()
@@ -373,11 +467,16 @@ internal object CallLauncher {
         val isLocked = CallKitContext.isScreenLocked()
         val bannerEnabled = CallKitConfig.shared.enableIncomingBanner
         logger.info("routeIncoming locked=$isLocked background=$isBackground bannerEnabled=$bannerEnabled")
+        CallKitDiag.log(
+            "CallLauncher",
+            "来电分支 locked=$isLocked background=$isBackground banner=$bannerEnabled " +
+                "uiShowing=${CallWindow.isShowing} bannerShowing=${CallWindow.isBannerShowing}"
+        )
         when {
-            isLocked -> showCallViewIfNeeded()
-            isBackground && bannerEnabled -> Unit
-            isBackground -> showCallViewIfNeeded()
-            else -> showForegroundIncoming()
+            isLocked -> { CallKitDiag.log("CallLauncher", "锁屏→全屏"); showCallViewIfNeeded() }
+            isBackground && bannerEnabled -> CallKitDiag.log("CallLauncher", "后台+横幅→仅响铃,等回前台补弹")
+            isBackground -> { CallKitDiag.log("CallLauncher", "后台无横幅→全屏"); showCallViewIfNeeded() }
+            else -> { CallKitDiag.log("CallLauncher", "前台→全屏"); showForegroundIncoming() }
         }
     }
 
@@ -424,8 +523,10 @@ internal object CallLauncher {
 
     private fun showCallViewIfNeeded() {
         if (CallWindow.isShowing) {
+            CallKitDiag.log("CallLauncher", "showCallView: 界面已在显示,跳过")
             return
         }
+        CallKitDiag.log("CallLauncher", "showCallView: 拉起全屏 CallActivity")
         CallWindow.showFullScreen()
     }
 

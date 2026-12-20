@@ -10,6 +10,7 @@ import com.example.elderlauncher.BuildConfig
 import com.example.elderlauncher.data.LocalContacts
 import com.tencent.qcloud.tuikit.tuicallkit.TUICallKit
 import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitContactLoader
+import com.tencent.qcloud.tuikit.tuicallkit.common.CallKitDiag
 import io.trtc.tuikit.atomicxcore.api.CompletionHandler
 import io.trtc.tuikit.atomicxcore.api.call.CallEndReason
 import io.trtc.tuikit.atomicxcore.api.call.CallListener
@@ -70,6 +71,10 @@ object VideoCallManager {
     fun login(context: Context) {
         val app = context.applicationContext
         attachContext(app)
+        // 日志桥：把 SDK 内部界面路由决策（来电/呼叫界面走到哪一步、activeCall 是否写入）
+        // 写进本地诊断日志。没有它，导出日志里就看不到 SDK 为什么不弹界面 —— 这正是
+        // 1.2.20 排查时最大的盲区。sink 写入失败在 CallKitDiag 内部已吞掉，零副作用。
+        CallKitDiag.setSink { line -> CrashLogger.trace("视频通话[$line]") }
         // 注入「视频账号 userId → 联系人姓名」映射：来电界面优先显示本地姓名，
         // 而不是腾讯云 userId（视频账号）。用户可把视频账号填成中文姓名，也可能填
         // 英文/手机号，无论哪种，来电都显示该联系人在桌面存的姓名。
