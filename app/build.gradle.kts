@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.elderlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 40
-        versionName = "1.3.3"
+        versionCode = 41
+        versionName = "1.3.4"
 
         // 视频通话身份配置：SDKAppID 为你提供的 1600179368；
         // userId/userSig 从本地 local.properties 读取（不进仓库）

@@ -7,10 +7,10 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import com.tencent.cloud.tuikit.engine.call.TUICallDefine
 import com.tencent.qcloud.tuikit.tuicallkit.R
 import com.tencent.qcloud.tuikit.tuicallkit.manager.CallManager
@@ -20,24 +20,26 @@ import com.trtc.tuikit.common.livedata.Observer
  * 适老化来电界面：全屏上下两个大色块，各占 50% 高度。
  * 上半红色「挂断」，下半绿色「接听」，来电人姓名叠在红块顶部。
  *
- * 仅在「被叫 + Waiting」时显示；接通(Accept)/结束(None)后自动隐藏，
- * 露出官方通话界面，不影响任何通话逻辑。
+ * 被叫等待时由 [ElderCallAdapter] 单独挂在窗口（官方 view 暂不 attach，避免视频层遮挡）；
+ * 接通(Accept)后把官方 view 换上、自己隐藏；结束(None)后仅隐藏。
+ * 主叫场景 [ElderCallAdapter] 不会创建此覆盖层。
  */
-internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
+internal class ElderIncomingOverlay(
+    context: Context,
+    private val officialView: ViewGroup,
+    private val wrapper: FrameLayout
+) : FrameLayout(context) {
 
     private val rejectBlock = FrameLayout(context)
     private val acceptBlock = FrameLayout(context)
     private val nameLabel = TextView(context)
+    private var switched = false
 
     private val statusObserver = Observer<TUICallDefine.Status> { status ->
-        val role = CallManager.instance.userState.selfUser.get().callRole
-        if (status == TUICallDefine.Status.Accept || status == TUICallDefine.Status.None ||
-            role == TUICallDefine.Role.Caller
-        ) {
-            hide()
-        } else if (status == TUICallDefine.Status.Waiting) {
-            visibility = VISIBLE
-            applyCallerName()
+        when (status) {
+            TUICallDefine.Status.Accept -> switchToOfficial()
+            TUICallDefine.Status.None -> hideSelf()
+            else -> Unit
         }
     }
 
@@ -45,14 +47,13 @@ internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
-        val half = LinearLayout.LayoutParams(0, 0, 1f)
         configureBlock(rejectBlock, COLOR_RED, topRounded = true) {
             CallManager.instance.reject(null)
         }
         configureBlock(acceptBlock, COLOR_GREEN, topRounded = false) {
             CallManager.instance.accept(null)
         }
-        root.addView(rejectBlock, half)
+        root.addView(rejectBlock, LinearLayout.LayoutParams(0, 0, 1f))
         root.addView(acceptBlock, LinearLayout.LayoutParams(0, 0, 1f))
 
         // 来电人姓名叠在红块顶部，白字大号
@@ -69,9 +70,12 @@ internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
         addView(nameLabel, nameParam)
 
         applyCallerName()
+        // 确保覆盖层盖在最上层
+        elevation = 9999f
+        isClickable = true
     }
 
-    /** 姓名优先用本地通讯录解析结果（与 TTS 播报一致），再兜底 SDK 昵称/id。 */
+    /** 姓名优先用本地通讯录解析（与 TTS 播报一致），再兜底 SDK 昵称/id。 */
     private fun applyCallerName() {
         val fromContacts = VideoCallManager.lastIncomingName
         if (fromContacts.isNotBlank()) {
@@ -86,16 +90,8 @@ internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        // role 判断放到 attach 时再做一次，防止 onCreateMainView 时状态尚未就绪
-        val role = CallManager.instance.userState.selfUser.get().callRole
-        val status = CallManager.instance.userState.selfUser.get().callStatus.get()
-        CrashLogger.trace("适老化覆盖层: onAttached role=$role status=$status name=${nameLabel.text}")
-        if (role == TUICallDefine.Role.Caller) {
-            visibility = GONE
-        } else {
-            visibility = VISIBLE
-            applyCallerName()
-        }
+        applyCallerName()
+        CrashLogger.trace("适老化覆盖层: onAttached name=${nameLabel.text} w=$width h=$height")
         CallManager.instance.userState.selfUser.get().callStatus.observe(statusObserver)
     }
 
@@ -104,11 +100,25 @@ internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
         super.onDetachedFromWindow()
     }
 
-    private fun hide() {
-        animate().alpha(0f).setDuration(200).withEndAction {
-            visibility = GONE
-            alpha = 1f
-        }.start()
+    /** 接通：把官方界面换上（此时视频层可正常显示），自己移除。 */
+    private fun switchToOfficial() {
+        if (switched) return
+        switched = true
+        CrashLogger.trace("适老化覆盖层: 接通,切回官方界面")
+        if (officialView.parent == null) {
+            wrapper.addView(
+                officialView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        visibility = GONE
+    }
+
+    private fun hideSelf() {
+        visibility = GONE
     }
 
     /** 配置一个全宽色块：纯色、顶部/底部圆角、按压缩放反馈、点击回调。 */
