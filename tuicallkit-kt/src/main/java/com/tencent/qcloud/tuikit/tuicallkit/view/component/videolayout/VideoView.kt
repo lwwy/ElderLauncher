@@ -95,11 +95,10 @@ class VideoView(context: Context, userInfo: UserState.User) : RelativeLayout(con
     }
 
     private val isInPipObserver = Observer<Boolean> {
-        if (GlobalState.instance.enablePipMode) {
-            buttonSwitchCamera.visibility = if (it) View.GONE else View.VISIBLE
-            buttonBlur.visibility = if (it) View.GONE else View.VISIBLE
-            textUserName.visibility = if (it) View.GONE else View.VISIBLE
-        }
+        // 适老化：视频画面上的账号名/切换摄像头/虚化图标始终隐藏
+        buttonSwitchCamera.visibility = View.GONE
+        buttonBlur.visibility = View.GONE
+        textUserName.visibility = View.GONE
     }
 
     init {
@@ -218,41 +217,13 @@ class VideoView(context: Context, userInfo: UserState.User) : RelativeLayout(con
     }
 
     private fun updateSwitchCameraButton() {
-        if (GlobalState.instance.disableControlButtonSet.contains(Constants.ControlButton.SwitchCamera)) {
-            buttonSwitchCamera.visibility = View.GONE
-            return
-        }
-        if (isShowFloatWindow || CallManager.instance.callState.scene.get() == TUICallDefine.Scene.SINGLE_CALL) {
-            buttonSwitchCamera.visibility = View.GONE
-            return
-        }
-        val selfUser = CallManager.instance.userState.selfUser.get()
-        val largeUserId = CallManager.instance.viewState.showLargeViewUserId.get()
-
-        if (user.videoAvailable.get() && user.id == selfUser.id && user.id == largeUserId) {
-            buttonSwitchCamera.visibility = View.VISIBLE
-        } else {
-            buttonSwitchCamera.visibility = View.GONE
-        }
+        // 适老化：隐藏视频画面上的切换摄像头小图标
+        buttonSwitchCamera.visibility = View.GONE
     }
 
     private fun updateBlurButton() {
-        if (!GlobalState.instance.enableVirtualBackground) {
-            buttonBlur.visibility = View.GONE
-            return
-        }
-        if (isShowFloatWindow || CallManager.instance.callState.scene.get() == TUICallDefine.Scene.SINGLE_CALL) {
-            buttonBlur.visibility = View.GONE
-            return
-        }
-        val selfUser = CallManager.instance.userState.selfUser.get()
-        val largeUserId = CallManager.instance.viewState.showLargeViewUserId.get()
-
-        if (user.videoAvailable.get() && user.id == selfUser.id && user.id == largeUserId) {
-            buttonBlur.visibility = View.VISIBLE
-        } else {
-            buttonBlur.visibility = View.GONE
-        }
+        // 适老化：隐藏视频画面上的虚化背景小图标
+        buttonBlur.visibility = View.GONE
     }
 
     private fun updateUserAvatarView() {
@@ -285,14 +256,8 @@ class VideoView(context: Context, userInfo: UserState.User) : RelativeLayout(con
     }
 
     private fun updateUserNameView() {
-        if (isShowFloatWindow || CallManager.instance.callState.scene.get() == TUICallDefine.Scene.SINGLE_CALL) {
-            textUserName.visibility = View.GONE
-            return
-        }
-        val shouldShowUserId = CallManager.instance.viewState.showLargeViewUserId.get() == user.id
-
-        textUserName.visibility = if (shouldShowUserId) View.VISIBLE else View.GONE
-        textUserName.text = user.nickname.get()
+        // 适老化：隐藏视频画面上的账号名
+        textUserName.visibility = View.GONE
     }
 
     private fun updateBackground() {

@@ -65,21 +65,13 @@ class VideoCallerAndCalleeAcceptedView(context: Context) : ConstraintLayout(cont
     }
 
     private fun showSwitchCamera(show: Boolean) {
-        if (GlobalState.instance.disableControlButtonSet.contains(Constants.ControlButton.SwitchCamera)
-            || CallManager.instance.callState.scene.get() != TUICallDefine.Scene.SINGLE_CALL) {
-            imageSwitchCamera.visibility = GONE
-            return
-        }
-        imageSwitchCamera.visibility = if (show) VISIBLE else GONE
+        // 适老化：隐藏切换摄像头图标
+        imageSwitchCamera.visibility = GONE
     }
 
     private fun showBlurBackground(show: Boolean) {
-        if (!GlobalState.instance.enableVirtualBackground
-            || CallManager.instance.callState.scene.get() != TUICallDefine.Scene.SINGLE_CALL) {
-            imageBlurBackground.visibility = GONE
-            return
-        }
-        imageBlurBackground.visibility = if (show) VISIBLE else GONE
+        // 适老化：隐藏虚化背景图标
+        imageBlurBackground.visibility = GONE
     }
 
     private var isMicOpenObserver = Observer<Boolean> {
