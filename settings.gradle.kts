@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // 腾讯云 TUICallKit 官方架构依赖（tuicore / rtc_room_engine / common / timpush）
+        maven { url = uri("https://mirrors.tencent.com/nexus/repository/maven-public/") }
     }
 }
 
