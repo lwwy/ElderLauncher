@@ -37,7 +37,7 @@
     <string name="about_title">关于</string>
     <string name="about_version">版本 %1$s（%2$d）</string>
     <string name="about_app_name">老人桌面</string>
-    <string name="about_desc">简洁、易用的老人桌面，支持常用联系人一键拨号与视频通话。</string>
+    <string name="about_desc">简洁、易用的老人桌面，支持常用联系人一键拨号。</string>
     <string name="about_close">关闭</string>
     <string name="set_lowbattery">低电量播报</string>
 
@@ -89,7 +89,7 @@
 
     <!-- 常用联系人管理（设置页） -->
     <string name="set_fav_title">常用联系人</string>
-    <string name="contacts_edit_tip">点「编辑」可修改联系人的姓名、号码、头像和视频账号</string>
+    <string name="contacts_edit_tip">点「编辑」可修改联系人的姓名、号码和头像</string>
     <string name="set_fav_tip">在下方编辑桌面上的联系人（最多 3 个），可设置姓名、电话与头像；用 ↑ ↓ 调整顺序，桌面即时生效</string>
     <string name="fav_not_set">未添加</string>
 
@@ -127,27 +127,4 @@
     <string name="home_back_blocked">这已经是桌面首页了</string>
     <string name="call_perm_denied">未授予电话权限，已打开拨号盘，请按拨打键完成呼叫</string>
 
-    <!-- 视频通话（腾讯云 TUICallKit） -->
-    <string name="video_call">视频通话</string>
-    <string name="video_call_not_ready">视频通话还在配置中，请联系家人</string>
-    <!-- 联系人编辑页：视频通话开关（看护人配置，默认关） -->
-    <string name="contact_video_switch">拨打时可选视频通话</string>
-    <string name="contact_video_switch_tip">开启后，在桌面点这个联系人会让你选「打电话」或「视频通话」。不需要可保持关闭</string>
-    <!-- 联系人编辑页：视频账号（子女登录用的 userId），与电话分开 -->
-    <string name="contact_video_userid_hint">视频账号</string>
-    <string name="video_account_missing">这个联系人还没填视频账号，请联系家人</string>
-    <!-- 桌面点联系人后的二选一对话框 -->
-    <string name="call_type_title">给%1$s打电话</string>
-    <string name="call_type_voice">📞 打电话</string>
-    <string name="call_type_video">📹 视频通话</string>
-    <!-- 设置页：视频通话登录状态（看护人排查用） -->
-    <string name="section_video_call">视频通话状态</string>
-    <string name="video_status_checking">检查中…</string>
-    <string name="video_status_ok">正常</string>
-    <string name="video_status_not_config">未登录</string>
-    <string name="video_status_failed">未登录</string>
-    <string name="video_status_detail_ok">账号 %1$s</string>
-    <string name="video_status_detail_not_config">尚未配置</string>
-    <string name="video_status_detail_failed">登录失败</string>
-    <string name="video_status_tip">这里显示绿色「已就绪」时，家人才打得进视频电话。若显示失败，请联系家人重新生成视频签名并重新安装本应用。</string>
 </resources>

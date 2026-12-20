@@ -15,12 +15,10 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.CrashLogger
-import com.example.elderlauncher.core.VideoCallManager
 import com.example.elderlauncher.core.HomeRole
 import com.example.elderlauncher.core.LowBatteryAlarmScheduler
 import com.example.elderlauncher.core.LowBatteryAnnouncer
@@ -219,8 +217,7 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 2x2 联系人卡片：点已添加联系人 → 按该联系人的「视频开关」分流
-        // （开关关=一键拨号保持原样；开关开=弹打电话/视频二选一）
+        // 2x2 联系人卡片：点已添加联系人直接发起运营商电话拨号
         for (i in cardIds.indices) {
             val card = findViewById<android.view.View>(cardIds[i])
             card.setOnClickListener { onCardClick(i) }
@@ -283,63 +280,14 @@ class HomeActivity : AppCompatActivity() {
             else View.VISIBLE
     }
 
-    /**
-     * 联系人卡片点击：按该联系人「支持视频通话」开关分流。
-     * - 开关关（默认）→ 一键拨普通电话，老人习惯完全不变；
-     * - 开关开 → 弹「打电话 / 视频通话」二选一大按钮对话框。
-     */
+    /** 联系人卡片点击：号码为空时提示，否则直接发起运营商电话拨号。 */
     private fun onCardClick(i: Int) {
         val phone = phones[i]
         if (phone.isNullOrEmpty()) {
             Toast.makeText(this, R.string.home_empty_hint, Toast.LENGTH_SHORT).show()
             return
         }
-        val contact = LocalContacts.get(this, i)
-        if (contact != null && contact.videoEnabled) {
-            showCallTypeChooser(contact)
-        } else {
-            call(phone)
-        }
-    }
-
-    /**
-     * 视频二选一对话框：大字号按钮，照顾老人。
-     * 纯电话用 [LocalContacts.Contact.phone]；视频用独立的 `videoUserId`（子女登录账号），
-     * 两者彻底分开，避免「电话号码 ≠ 登录账号」导致被叫 userID 无效（101002）。
-     * 未登录 / 未填视频账号时视频项给出语音提示，不发生崩溃；打电话项始终可用。
-     */
-    private fun showCallTypeChooser(contact: LocalContacts.Contact) {
-        val items = arrayOf(
-            getString(R.string.call_type_voice),
-            getString(R.string.call_type_video)
-        )
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.call_type_title, contact.name))
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> call(contact.phone)
-                    1 -> startVideoCall(contact)
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    /** 发起视频：先校验登录态与视频账号，任一不满足都给语音提示而非静默失败。 */
-    private fun startVideoCall(contact: LocalContacts.Contact) {
-        CrashLogger.trace("视频通话startVideoCall name=${contact.name} account='${contact.videoUserId}' loggedIn=${VideoCallManager.isLoggedIn()}")
-        val hint = when {
-            !VideoCallManager.isLoggedIn() -> getString(R.string.video_call_not_ready)
-            contact.videoUserId.isBlank() -> getString(R.string.video_account_missing)
-            else -> null
-        }
-        if (hint != null) {
-            CrashLogger.trace("视频通话startVideoCall中止 hint=$hint")
-            Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
-            TtsManager.speakNow(this, hint)
-            return
-        }
-        VideoCallManager.call(this, contact.videoUserId.trim())
+        call(phone)
     }
 
     private fun refreshContacts() {

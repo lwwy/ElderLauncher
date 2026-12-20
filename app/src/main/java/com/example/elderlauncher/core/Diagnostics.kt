@@ -77,9 +77,7 @@ object Diagnostics {
         // 来电播报下架后不再申请通讯录/电话状态权限，列出来只会永远显示「未授权」，
         // 反而误导排查；这里保持与实际申请行为一致。
         val perms = listOf(
-            "CALL_PHONE" to android.Manifest.permission.CALL_PHONE,
-            "CAMERA" to android.Manifest.permission.CAMERA,
-            "RECORD_AUDIO" to android.Manifest.permission.RECORD_AUDIO
+            "CALL_PHONE" to android.Manifest.permission.CALL_PHONE
         )
         for ((label, p) in perms) {
             sb.appendLine("$label: ${permState(ctx, p)}")

@@ -5,17 +5,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// ===== 视频通话（腾讯云 TUICallKit）本地配置 =====
-// SDKAppID 不敏感，直接写死；userId / userSig 属于身份凭证，从 local.properties 读取，
-// 该文件已被 .gitignore 排除，绝不进仓库。未配置时用占位值，仍可编译（真机需填真实 userSig）。
-val callProps = Properties()
-val callPropsFile = rootProject.file("local.properties")
-if (callPropsFile.exists()) {
-    callPropsFile.inputStream().use { callProps.load(it) }
-}
-val callUserId = callProps.getProperty("video.call.userid", "elder1")
-val callUserSig = callProps.getProperty("video.call.sig", "")
-
 android {
     namespace = "com.example.elderlauncher"
     compileSdk = 34
@@ -24,16 +13,10 @@ android {
         applicationId = "com.example.elderlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 43
-        versionName = "1.3.6"
+        versionCode = 46
+        versionName = "1.4.0"
 
-        // 视频通话身份配置：SDKAppID 为你提供的 1600179368；
-        // userId/userSig 从本地 local.properties 读取（不进仓库）
-        buildConfigField("int", "CALL_SDK_APP_ID", "1600179368")
-        buildConfigField("String", "CALL_USER_ID", "\"$callUserId\"")
-        buildConfigField("String", "CALL_USER_SIG", "\"$callUserSig\"")
-
-        // TUICallKit/TRTC/IM 的 native so 默认含 5 种 ABI，包体可达 120MB。
+        // 只保留测试机使用的 arm64-v8a ABI，避免打入其他架构的 native so。
         // 只保留 arm64-v8a（测试机小米 25053RT47C 即 arm64），可再砍掉约 19MB。
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -105,11 +88,6 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.8.2")
     // Material Design 3（Material You）
     implementation("com.google.android.material:material:1.12.0")
-
-    // ===== 腾讯云 TUICallKit（一对一视频通话）=====
-    // 采用官方源码 module 集成：module 内部已对齐 TRTC/IM/CallEngine 版本，
-    // 无需手动拼凑 Maven 依赖（Maven 版 tuicallkit 的 POM 为空壳且 engine 版本线对不上）。
-    api(project(":tuicallkit-kt"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.11.1")

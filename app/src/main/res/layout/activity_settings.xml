@@ -2,10 +2,8 @@
 <!--
   设置主页：按参考文档重排为「一条列表走到底」——去分组灰条卡片、间距统一(6dp)、
   行高 48dp、透明融底、入口下沉二级页。由子女代老人配置，常规手机 UI 尺寸。
-  7 个入口：视频通话状态(展示)、常用联系人/语音播报/桌面与默认/权限与保活(跳二级)、
+  入口：常用联系人/语音播报/桌面与默认/权限与保活(跳二级)、
   导出诊断日志(直接触发)、关于(跳独立页)。
-  本页只保留 tvVideoCallStatus/tvVideoCallDetail 供 SettingsActivity 刷新状态；
-  其余控件已移到对应二级页布局。
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -51,30 +49,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 1. 视频通话状态：已按用户要求隐藏。排查原因只看诊断日志（CallEndReason 等），
-             不再显示给用户。保留整行与 id（visibility=gone）供 SettingsActivity 刷新，
-             避免 findViewById 空指针；日后需要恢复改成 visible 即可。 -->
-        <LinearLayout
-            style="@style/SetListRow"
-            android:visibility="gone">
-            <TextView
-                style="@style/SetListLabel"
-                android:text="@string/section_video_call" />
-            <TextView
-                android:id="@+id/tvVideoCallStatus"
-                style="@style/SetListValue"
-                android:layout_marginEnd="6dp"
-                android:text="@string/video_status_checking" />
-            <TextView
-                android:id="@+id/tvVideoCallDetail"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:textColor="@color/settingsTextHint"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- 2. 常用联系人 → 二级页 -->
+        <!-- 1. 常用联系人 → 二级页 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/rowContacts"
             style="@style/SetListButton"

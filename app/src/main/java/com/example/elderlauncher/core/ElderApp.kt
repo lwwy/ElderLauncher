@@ -32,10 +32,6 @@ class ElderApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // 视频通话：登录后才能接听来电。登录在 Application 阶段发起，
-        // 这样即使桌面 Activity 未启动（被 system 拉起 / 杀进程后），也能收到来电。
-        // 无头进程（闹钟/开机广播）同样会走这里，登录是幂等且轻量的，不影响原有逻辑。
-        VideoCallManager.login(this)
 
         // 低电量播报：把 app 内嵌的提示音安装为默认音源。
         // 用真实 Application 启动时执行；单测用 android.app.Application 不会走到这里，

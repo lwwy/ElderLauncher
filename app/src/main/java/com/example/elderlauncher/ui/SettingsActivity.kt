@@ -3,13 +3,11 @@ package com.example.elderlauncher.ui
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.HomeRole
-import com.example.elderlauncher.core.VideoCallManager
 import com.example.elderlauncher.ui.settings.AnnounceSection
 import com.example.elderlauncher.ui.settings.HomeRoleSection
 import com.example.elderlauncher.ui.settings.PermissionSection
@@ -70,39 +68,6 @@ class SettingsActivity : AppCompatActivity() {
         // 关于：跳转独立页面显示应用名与版本号
         findViewById<android.view.View>(R.id.rowAbout).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
-        }
-
-        refreshVideoCallStatus()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        refreshVideoCallStatus()
-    }
-
-    /** 根据 VideoCallManager 当前状态刷新主页的视频通话状态行。 */
-    private fun refreshVideoCallStatus() {
-        val statusView = findViewById<TextView>(R.id.tvVideoCallStatus)
-        val detailView = findViewById<TextView>(R.id.tvVideoCallDetail)
-        when (VideoCallManager.getState()) {
-            VideoCallManager.State.LOGGED_IN -> {
-                statusView.setText(R.string.video_status_ok)
-                detailView.text = getString(
-                    R.string.video_status_detail_ok, VideoCallManager.getStateDetail()
-                )
-            }
-            VideoCallManager.State.LOGGING_IN -> {
-                statusView.setText(R.string.video_status_checking)
-                detailView.text = ""
-            }
-            VideoCallManager.State.NOT_CONFIGURED -> {
-                statusView.setText(R.string.video_status_not_config)
-                detailView.setText(R.string.video_status_detail_not_config)
-            }
-            VideoCallManager.State.FAILED -> {
-                statusView.setText(R.string.video_status_failed)
-                detailView.setText(R.string.video_status_detail_failed)
-            }
         }
     }
 

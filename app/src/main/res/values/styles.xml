@@ -389,13 +389,6 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <!-- 编辑联系人「拨打时可选视频通话」文字：恢复常规样式——不加粗、不写死纯黑，
-         颜色走主题默认（?attr/colorOnSurface）。字号保留 19sp：开关本体统一为 SetSwitch
-         的 0.85 缩放后，文字实际约 16sp，与低电量播报正文一致。 -->
-    <style name="VideoSwitchLabel" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:textSize">19sp</item>
-    </style>
-
     <!-- 编辑联系人开关：在 SetSwitch 基础上放大整体比例(scale 1.0，官方原尺寸，
          比设置页的 0.85 更大)。pivotX=0 保证放大后仍以左缘为轴，文字对齐描边框。 -->
     <style name="SetSwitchLarge" parent="SetSwitch">
