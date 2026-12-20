@@ -51,6 +51,14 @@ object VideoCallManager {
     @Volatile
     private var callStartElapsedMs = 0L
 
+    /** 最近一次来电人姓名（本地通讯录解析），供适老化来电覆盖层显示，与 TTS 播报保持一致。 */
+    @Volatile
+    internal var lastIncomingName: String = ""
+
+    /** 最近一次来电人 userId，供覆盖层兜底解析姓名。 */
+    @Volatile
+    internal var lastIncomingUserId: String = ""
+
     enum class State { NOT_CONFIGURED, LOGGING_IN, LOGGED_IN, FAILED }
 
     @Volatile
@@ -87,7 +95,9 @@ object VideoCallManager {
                 stateDetail = userId
                 // 初始化 TUICallKit 单例（官方 createInstance 返回 TUICallKitImpl，内部注册来电监听）
                 val kit = TUICallKit.createInstance(app)
-                kit.enableIncomingBanner(true)
+                // 关闭悬浮横幅：让来电直接进全屏 CallMainActivity，才能显示适老化全屏上下大按钮
+                // （悬浮横幅 IncomingFloatBanner 是原生小接听条，不走 CallAdapter 覆盖层）
+                kit.enableIncomingBanner(false)
                 // 适老化来电界面：全屏上下红/绿大按钮（官方 CallAdapter 定制入口）
                 kit.setAdapter(ElderCallAdapter())
                 // 设置本端昵称，便于对端来电界面显示名字
@@ -177,6 +187,8 @@ object VideoCallManager {
                     callStartElapsedMs = SystemClock.elapsedRealtime()
                     val what = if (mediaType == TUICallDefine.MediaType.Video) "视频电话" else "语音电话"
                     val name = resolveNameForUser(ctx, callerId.orEmpty())
+                    lastIncomingName = name
+                    lastIncomingUserId = callerId.orEmpty()
                     CrashLogger.trace("视频通话来电: from=$callerId($name) type=$mediaType callId=$callId")
                     TtsManager.speakNow(ctx, "${name}打来${what}，请接听")
                 }
@@ -213,7 +225,7 @@ object VideoCallManager {
     }
 
     /** userId → 联系人姓名（视频账号字段或电话字段命中均可）。 */
-    private fun resolveNameForUser(app: Context, userId: String): String {
+    internal fun resolveNameForUser(app: Context, userId: String): String {
         if (userId.isBlank()) return "有人"
         val name = (0 until LocalContacts.COUNT).firstNotNullOfOrNull { i ->
             LocalContacts.get(app, i)?.let { c ->

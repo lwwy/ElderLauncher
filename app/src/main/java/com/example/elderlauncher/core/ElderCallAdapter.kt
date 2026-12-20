@@ -13,6 +13,7 @@ import com.tencent.qcloud.tuikit.tuicallkit.view.CallAdapter
  */
 class ElderCallAdapter : CallAdapter() {
     override fun onCreateMainView(view: ViewGroup): ViewGroup {
+        CrashLogger.trace("适老化覆盖层: onCreateMainView被调用,注入全屏上下大按钮")
         val wrapper = FrameLayout(view.context)
         wrapper.addView(
             view,

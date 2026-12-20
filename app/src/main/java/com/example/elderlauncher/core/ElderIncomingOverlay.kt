@@ -30,17 +30,18 @@ internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
     private val nameLabel = TextView(context)
 
     private val statusObserver = Observer<TUICallDefine.Status> { status ->
-        if (status == TUICallDefine.Status.Accept || status == TUICallDefine.Status.None) {
+        val role = CallManager.instance.userState.selfUser.get().callRole
+        if (status == TUICallDefine.Status.Accept || status == TUICallDefine.Status.None ||
+            role == TUICallDefine.Role.Caller
+        ) {
             hide()
+        } else if (status == TUICallDefine.Status.Waiting) {
+            visibility = VISIBLE
+            applyCallerName()
         }
     }
 
     init {
-        val role = CallManager.instance.userState.selfUser.get().callRole
-        if (role != TUICallDefine.Role.Called) {
-            visibility = GONE
-        }
-
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
@@ -67,13 +68,34 @@ internal class ElderIncomingOverlay(context: Context) : FrameLayout(context) {
         nameParam.topMargin = dp(64)
         addView(nameLabel, nameParam)
 
+        applyCallerName()
+    }
+
+    /** 姓名优先用本地通讯录解析结果（与 TTS 播报一致），再兜底 SDK 昵称/id。 */
+    private fun applyCallerName() {
+        val fromContacts = VideoCallManager.lastIncomingName
+        if (fromContacts.isNotBlank()) {
+            nameLabel.text = fromContacts
+            return
+        }
         val remote = CallManager.instance.userState.remoteUserList.get().firstOrNull()
-        val name = remote?.nickname?.get().orEmpty().ifEmpty { remote?.id.orEmpty() }
-        nameLabel.text = name
+        val remoteId = remote?.id.orEmpty().ifEmpty { VideoCallManager.lastIncomingUserId }
+        val resolved = VideoCallManager.resolveNameForUser(context, remoteId)
+        nameLabel.text = resolved.ifBlank { remote?.nickname?.get().orEmpty() }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // role 判断放到 attach 时再做一次，防止 onCreateMainView 时状态尚未就绪
+        val role = CallManager.instance.userState.selfUser.get().callRole
+        val status = CallManager.instance.userState.selfUser.get().callStatus.get()
+        CrashLogger.trace("适老化覆盖层: onAttached role=$role status=$status name=${nameLabel.text}")
+        if (role == TUICallDefine.Role.Caller) {
+            visibility = GONE
+        } else {
+            visibility = VISIBLE
+            applyCallerName()
+        }
         CallManager.instance.userState.selfUser.get().callStatus.observe(statusObserver)
     }
 
