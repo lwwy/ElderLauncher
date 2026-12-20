@@ -9,7 +9,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import com.tencent.cloud.tuikit.engine.call.TUICallDefine
 import com.tencent.qcloud.tuikit.tuicallkit.R
@@ -44,17 +43,18 @@ internal class ElderIncomingOverlay(
     }
 
     init {
-        val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-
+        // 用 MATCH_PARENT 直接 addView + onSizeChanged 手动 layout，避免 weight 测量为 0
         configureBlock(rejectBlock, COLOR_RED, topRounded = true) {
             CallManager.instance.reject(null)
         }
         configureBlock(acceptBlock, COLOR_GREEN, topRounded = false) {
             CallManager.instance.accept(null)
         }
-        root.addView(rejectBlock, LinearLayout.LayoutParams(0, 0, 1f))
-        root.addView(acceptBlock, LinearLayout.LayoutParams(0, 0, 1f))
+        addView(rejectBlock, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(acceptBlock, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        rejectBlock.id = 1001
+        acceptBlock.id = 1002
+        nameLabel.id = 1003
 
         // 来电人姓名叠在红块顶部，白字大号
         nameLabel.apply {
@@ -70,9 +70,23 @@ internal class ElderIncomingOverlay(
         addView(nameLabel, nameParam)
 
         applyCallerName()
-        // 确保覆盖层盖在最上层
-        elevation = 9999f
         isClickable = true
+    }
+
+    /** 完全接管子 view 布局：红块上半屏、绿块下半屏、姓名叠在顶部。 */
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val w = r - l
+        val h = b - t
+        val half = h / 2
+        rejectBlock.layout(0, 0, w, half)
+        acceptBlock.layout(0, half, w, h)
+        val nw = nameLabel.measuredWidth
+        val nh = nameLabel.measuredHeight
+        val top = dp(64)
+        nameLabel.layout((w - nw) / 2, top, (w + nw) / 2, top + nh)
+        if (changed) {
+            CrashLogger.trace("适老化覆盖层: onLayout w=$w h=$h half=$half nameW=$nw nameH=$nh")
+        }
     }
 
     /** 姓名优先用本地通讯录解析（与 TTS 播报一致），再兜底 SDK 昵称/id。 */
