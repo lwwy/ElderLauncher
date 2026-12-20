@@ -3,20 +3,24 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginStart="24dp"
+    android:layout_marginEnd="24dp"
     android:layout_marginTop="20dp"
-    android:layout_marginBottom="74dp"
+    android:layout_marginBottom="90dp"
     android:adjustViewBounds="true"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toTopOf="parent">
 
+    <!-- 挂断：红色大卡片按钮 -->
     <LinearLayout
         android:id="@+id/ll_reject"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
+        android:layout_width="0dp"
+        android:layout_height="96dp"
+        android:background="@drawable/tuicallkit_elder_bg_reject"
+        android:gravity="center"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/ll_answer"
         app:layout_constraintStart_toStartOf="parent"
@@ -24,43 +28,47 @@
 
         <androidx.constraintlayout.utils.widget.ImageFilterView
             android:id="@+id/img_reject"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/tuicallkit_bg_hangup" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginStart="8dp"
             android:gravity="center"
-            android:text="@string/tuicallkit_text_hangup"
+            android:text="@string/tuicallkit_elder_hangup"
             android:textColor="@color/tuicallkit_color_white"
-            android:textSize="@dimen/tuicallkit_text_size_hint" />
+            android:textSize="26sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- 接听：绿色大卡片按钮 -->
     <LinearLayout
         android:id="@+id/ll_answer"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
+        android:layout_width="0dp"
+        android:layout_height="96dp"
+        android:background="@drawable/tuicallkit_elder_bg_answer"
+        android:gravity="center"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/ll_reject"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
-            android:layout_width="60dp"
-            android:layout_height="60dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/tuicallkit_bg_dialing" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginStart="8dp"
             android:gravity="center"
-            android:text="@string/tuicallkit_text_dialing"
+            android:text="@string/tuicallkit_elder_answer"
             android:textColor="@color/tuicallkit_color_white"
-            android:textSize="@dimen/tuicallkit_text_size_hint" />
+            android:textSize="26sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

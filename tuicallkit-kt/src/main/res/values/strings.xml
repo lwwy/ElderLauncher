@@ -17,6 +17,8 @@
     <string name="tuicallkit_text_hangup">Hang Up</string>
     <string name="tuicallkit_text_line_busy">Line Busy</string>
     <string name="tuicallkit_text_dialing">Answer</string>
+    <string name="tuicallkit_elder_hangup">挂断</string>
+    <string name="tuicallkit_elder_answer">接听</string>
     <string name="tuicallkit_btn_cancel">Cancel</string>
     <string name="tuicallkit_video_call">Video Call</string>
     <string name="tuicallkit_audio_call">Voice Call</string>
