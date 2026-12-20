@@ -28,8 +28,7 @@ import org.robolectric.annotation.Config
  * 守护的不变量：
  *  P1-1 默认桌面判定为「ROLE_HOME 持有 或 HOME 解析到自身」任一成立，纯放宽不倒退；
  *       返回键拦截仍只走解析口径（1B，功能行为不变）；诊断日志补两条原始口径。
- *  P1-2 / P1-4：无入口的 InCallService / 拨号盘整套已删除，
- *       保留「tel: 的 DIAL/CALL 不得再解析回本应用」这条断言。
+ *  P1-2 / P1-4：默认电话角色下 DIAL 入口解析到本应用；ACTION_CALL 仍不注册回本应用。
  *  P1-3 电池优化：现恢复历史版本的省电策略直达入口（带包名的 REQUEST_ action，
  *       v1.2.6 曾误改为不带包名的全局列表页），保留真状态判断、日志埋点、
  *       电池专属文案与失败兜底；Manifest 仍不声明 REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
@@ -209,20 +208,30 @@ class P1FixesTest {
         )
     }
 
-    // ------------------------------------------------ P1-4 tel: 不得解析回本应用
+    // ------------------------------------------------ P1-4 默认电话角色下的 tel: 入口
 
     @Test
-    fun manifest_telDialAndCallNeverResolveBackToSelf() {
+    fun manifest_telDialResolvesToDefaultDialer_actionCallDoesNotResolveBackToSelf() {
         val pm = app.packageManager
-        for (action in listOf(Intent.ACTION_DIAL, Intent.ACTION_CALL)) {
-            val resolved = pm.resolveActivity(
-                Intent(action, Uri.parse("tel:10086")), PackageManager.MATCH_DEFAULT_ONLY
-            )
-            assertFalse(
-                "$action + tel 不得再解析回本应用（否则外部号码丢失、兜底绕回自己）",
-                resolved?.activityInfo?.packageName == app.packageName
-            )
-        }
+
+        val dial = pm.resolveActivity(
+            Intent(Intent.ACTION_DIAL, Uri.parse("tel:10086")),
+            PackageManager.MATCH_DEFAULT_ONLY
+        )
+        assertEquals(
+            "作为默认电话应用，DIAL 入口必须解析到本应用",
+            app.packageName,
+            dial?.activityInfo?.packageName
+        )
+
+        val call = pm.resolveActivity(
+            Intent(Intent.ACTION_CALL, Uri.parse("tel:10086")),
+            PackageManager.MATCH_DEFAULT_ONLY
+        )
+        assertFalse(
+            "ACTION_CALL + tel 不得解析回本应用（否则外部号码丢失、兜底绕回自己）",
+            call?.activityInfo?.packageName == app.packageName
+        )
     }
 
     // ------------------------------------------------------------ P2-5 文案

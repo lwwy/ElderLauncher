@@ -59,6 +59,7 @@ object Diagnostics {
         // 补两条原始口径，便于区分「真没设上」与「某个判定口径失效」（HyperOS 实测会不同步）
         sb.appendLine("ROLE_HOME 持有: ${if (HomeRole.holdsHomeRole(ctx)) "是" else "否"}")
         sb.appendLine("HOME 解析结果: ${HomeRole.homeResolvePackage(ctx) ?: "无"}")
+        sb.appendLine("默认电话应用: ${if (DialerRole.holdsDialerRole(ctx)) "是" else "否"}")
         // 显式传默认 false：该项默认应为“关闭”（显示齿轮），与 enabled() 的默认 true 相反
         sb.appendLine("隐藏设置入口: ${onOff(Prefs.enabled(ctx, Prefs.HIDE_HOME_SETTINGS, false))}")
         sb.appendLine("常用联系人: ${contactSummary(ctx)}")

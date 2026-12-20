@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 全屏适老化来电大卡片：顶部联系人信息，上半屏红色挂断，下半屏绿色接听。
+     沿用旧版上下两半屏大按钮布局，颜色高对比、不跟随壁纸变色。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/colorBackground"
+    android:keepScreenOn="true">
+
+    <!-- 联系人信息区：头像 + 姓名 + 号码（匹配不到姓名时显示「有人来电」） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="24dp">
+
+        <ImageView
+            android:id="@+id/imgCallerAvatar"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:scaleType="centerCrop"
+            android:background="@color/colorSurfaceVariant"
+            android:contentDescription="@string/call_incoming_title" />
+
+        <TextView
+            android:id="@+id/tvCallerName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:textColor="@color/colorOnBackground"
+            android:textSize="@dimen/textTitle"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/tvCallerNumber"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/colorOnSurfaceVariant"
+            android:textSize="@dimen/textBody"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="middle" />
+    </LinearLayout>
+
+    <!-- 上半屏：红色挂断 -->
+    <FrameLayout
+        android:id="@+id/btnReject"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/callRejectRed"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:id="@+id/tvRejectLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/call_action_reject"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/textHeadline"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <!-- 下半屏：绿色接听 -->
+    <FrameLayout
+        android:id="@+id/btnAnswer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/callAnswerGreen"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:id="@+id/tvAnswerLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/call_action_answer"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/textHeadline"
+            android:textStyle="bold" />
+    </FrameLayout>
+</LinearLayout>

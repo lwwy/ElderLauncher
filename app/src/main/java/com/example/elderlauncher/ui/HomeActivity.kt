@@ -184,6 +184,7 @@ class HomeActivity : AppCompatActivity() {
         // 还原“待拨号码”：若上一次“弹权限框→授权”过程中发生了屏幕旋转（Activity 重建），
         // 此处必须把暂存号码恢复回来，否则授权回调里拿不到号码、拨号不会自动重放。
         pendingCallNumber = savedInstanceState?.getString(KEY_PENDING_CALL)
+        handleDialIntent(intent)
 
         // 预热语音引擎：TTS 初始化要拉起引擎服务，放在首屏渲染之后再做，
         // 避免拖慢冷启动。只在 onCreate 排一次，onNewIntent 复用实例时不会重复排。
@@ -262,8 +263,17 @@ class HomeActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         CrashLogger.trace("HomeActivity.onNewIntent 复用实例，action=${intent.action}")
+        handleDialIntent(intent)
         applySettingsVisibility()
         applyBackIntercept()
+    }
+
+    /** 默认电话角色下接收 tel: DIAL 请求，转出现有联系人/号码拨号链路。 */
+    private fun handleDialIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(TelecomHelper.EXTRA_FALLBACK_DIAL, false) == true) return
+        val number = intent?.data?.schemeSpecificPart?.takeIf { it.isNotBlank() } ?: return
+        CrashLogger.trace("收到默认电话 DIAL 请求：${TelecomHelper.maskNumber(number)}")
+        call(number)
     }
 
     /**

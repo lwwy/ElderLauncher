@@ -35,6 +35,9 @@
     <color name="colorBatteryLow">#E5484D</color>
     <color name="colorBatteryLowBg">#2A1518</color>
     <color name="colorTimeCard">#3A6088</color>
+    <!-- 来电大卡片：接听绿 / 挂断红（适老化高对比，不跟随壁纸变色） -->
+    <color name="callAnswerGreen">#2E9E5B</color>
+    <color name="callRejectRed">#E5484D</color>
 
     <!-- ===== 设置页浅色主题（截图风格：白底黑字简洁列表） ===== -->
     <color name="settingsBg">#FFFFFF</color>

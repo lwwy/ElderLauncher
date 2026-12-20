@@ -250,7 +250,7 @@
     <!-- ==================== 设置页：浅色简洁列表（截图风格） ====================
          设置页由子女代配，用白底黑字的常规手机 UI，与首页老人化大字号刻意区分。
          单独浅色主题：避免全局深色主题下「浅色字 + 深色底」导致文字看着重合。 -->
-    <style name="Theme.ElderLauncher.Settings" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.ElderLauncher.Settings" parent="Theme.Material3.Light.NoActionBar" tools:targetApi="27">
         <!-- 黑白灰：所有颜色角色都收敛到中性色，去掉蓝色/紫色强调 -->
         <item name="colorPrimary">@color/settingsBrand</item>
         <item name="colorOnPrimary">@color/settingsBg</item>
@@ -283,7 +283,7 @@
 
     <!-- 联系人编辑页：浅色黑白灰主题（保留布局里的大字号老人化尺寸，
          仅把底色调白、强调色收敛为中性灰，去掉蓝底按钮/蓝色输入框） -->
-    <style name="Theme.ElderLauncher.Light" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.ElderLauncher.Light" parent="Theme.Material3.Light.NoActionBar" tools:targetApi="27">
         <item name="colorPrimary">@color/settingsBrand</item>
         <item name="colorOnPrimary">@color/settingsBg</item>
         <item name="colorPrimaryContainer">@color/settingsDivider</item>

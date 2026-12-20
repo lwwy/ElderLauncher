@@ -1,12 +1,16 @@
 package com.example.elderlauncher.ui.settings
 
+import android.app.role.RoleManager
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.CrashLogger
+import com.example.elderlauncher.core.DialerRole
 import com.example.elderlauncher.core.HomeRole
 import com.google.android.material.button.MaterialButton
 import com.example.elderlauncher.data.Prefs
@@ -36,6 +40,9 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
         }
         activity.findViewById<MaterialButton>(R.id.btnRestoreHome).setOnClickListener {
             restoreSystemHome()
+        }
+        activity.findViewById<MaterialButton>(R.id.btnDefaultDialer).setOnClickListener {
+            requestDefaultDialer()
         }
 
         wasDefaultHome = HomeRole.isDefaultHome(activity)
@@ -125,6 +132,51 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
                 activity, R.string.restore_system_home_already, Toast.LENGTH_SHORT
             ).show()
             CrashLogger.trace("恢复系统桌面：当前已不是默认，无需操作（未发 HOME intent）")
+        }
+    }
+
+    /** 当前是否持有 ROLE_DIALER（默认电话应用）；判定口径统一走 [DialerRole]。 */
+    internal fun holdsDialerRole(ctx: Context): Boolean = DialerRole.holdsDialerRole(ctx)
+
+    /**
+     * 「设为默认电话应用」主流程：优先走 RoleManager 角色申请系统弹窗；
+     * 不可用时兜底打开系统默认应用设置页。显式传入 launch 便于单元测试驱动。
+     * @return 实际启动的分支 key（role / settings）；已持有或全部失败返回 null。
+     */
+    internal fun requestDefaultDialer(
+        isDialer: Boolean = holdsDialerRole(activity),
+        launch: (Intent) -> Unit = { activity.startActivity(it) }
+    ): String? {
+        if (isDialer) {
+            Toast.makeText(activity, R.string.dialer_already, Toast.LENGTH_SHORT).show()
+            CrashLogger.trace("默认电话应用：当前已是默认电话应用，无需操作")
+            return null
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val rm = activity.getSystemService(RoleManager::class.java)
+            val roleIntent = rm?.createRequestRoleIntent(RoleManager.ROLE_DIALER)
+            if (roleIntent != null) {
+                try {
+                    launch(roleIntent)
+                    CrashLogger.trace("默认电话应用：已发起 ROLE_DIALER 角色申请")
+                    return "role"
+                } catch (e: Exception) {
+                    CrashLogger.trace(
+                        "默认电话应用：角色申请启动失败 ${e.javaClass.simpleName}: ${e.message}"
+                    )
+                }
+            }
+        }
+
+        try {
+            launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            CrashLogger.trace("默认电话应用：角色接口不可用，兜底打开默认应用设置页")
+            return "settings"
+        } catch (_: Exception) {
+            Toast.makeText(activity, R.string.dialer_request_failed, Toast.LENGTH_LONG).show()
+            CrashLogger.trace("默认电话应用：所有入口均不可用，已提示手动设置路径")
+            return null
         }
     }
 }

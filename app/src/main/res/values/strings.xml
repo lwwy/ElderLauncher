@@ -127,4 +127,16 @@
     <string name="home_back_blocked">这已经是桌面首页了</string>
     <string name="call_perm_denied">未授予电话权限，已打开拨号盘，请按拨打键完成呼叫</string>
 
+    <!-- 来电大卡片（InCallService 全屏适老化界面） -->
+    <string name="caller_unknown">有人来电</string>
+    <string name="call_action_answer">接听</string>
+    <string name="call_action_reject">挂断</string>
+    <string name="call_action_active">通话中</string>
+    <string name="call_incoming_title">来电</string>
+    <!-- 默认电话应用（ROLE_DIALER）引导 -->
+    <string name="set_default_dialer">设为默认电话应用</string>
+    <string name="set_default_dialer_tip">把「老人桌面」设为系统默认电话应用，来电时使用本应用的大卡片接听/挂断，并播报来电人姓名</string>
+    <string name="dialer_already">老人桌面已经是默认电话应用了</string>
+    <string name="dialer_request_failed">无法自动打开设置，请在系统设置里手动把「老人桌面」设为默认电话应用</string>
+
 </resources>

@@ -78,6 +78,21 @@
             android:textColor="@color/settingsTextSecondary"
             android:textSize="13sp" />
 
+        <!-- 设为默认电话应用 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDefaultDialer"
+            style="@style/SetListButton"
+            android:text="@string/set_default_dialer" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="8dp"
+            android:text="@string/set_default_dialer_tip"
+            android:textColor="@color/settingsTextSecondary"
+            android:textSize="13sp" />
+
         <!-- 恢复系统桌面 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRestoreHome"

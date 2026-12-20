@@ -2,6 +2,7 @@ package com.example.elderlauncher.phone
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.TelecomManager
@@ -10,8 +11,7 @@ import com.example.elderlauncher.core.CrashLogger
 /**
  * 通话相关工具：发起呼出。
  *
- * 本应用不是系统默认拨号器，也不申请 READ_PHONE_STATE / ROLE_DIALER，
- * 旧实现里的「SIM 账号选择 + TelecomManager.placeCall」分支因此恒不可达，
+ * 旧实现里的「SIM 账号选择 + TelecomManager.placeCall」分支恒不可达，
  * 每次拨号还会写一条误导性的「未授予 READ_PHONE_STATE」轨迹（真机日志实证）。
  * 该死代码已整套删除，现在只有两条真实路径：
  *  - [placeCall]：已授予 CALL_PHONE 时直接拨出（ACTION_CALL）；
@@ -22,6 +22,8 @@ import com.example.elderlauncher.core.CrashLogger
  * 再过一层 [CrashLogger.redactPhoneNumbers] 兜底，绝不落完整号码。
  */
 object TelecomHelper {
+
+    const val EXTRA_FALLBACK_DIAL = "extra_fallback_dial"
 
     /**
      * 日志脱敏：只保留号码末 4 位（例如 13800138000 → ****8000）。
@@ -60,17 +62,19 @@ object TelecomHelper {
     }
 
     /**
-     * 免权限降级：打开系统拨号盘并预填号码。
-     * ACTION_DIAL 不需要 CALL_PHONE，用户拒绝授权 / 未授予权限时仍能完成拨号。
+     * 免权限降级：打开其他拨号盘并预填号码。
+     * ACTION_DIAL 不需要 CALL_PHONE；本应用自身也是默认拨号器，因此降级时必须排除自身，
+     * 否则 ACTION_DIAL 会重新解析回本应用，形成递归启动。
      */
     fun dial(context: Context, number: String) {
         if (number.isBlank()) return
+        val intent = Intent(Intent.ACTION_DIAL, telUri(number)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(EXTRA_FALLBACK_DIAL, true)
+        }
+        externalDialer(context, intent)?.activityInfo?.packageName?.let(intent::setPackage)
         try {
-            context.startActivity(
-                Intent(Intent.ACTION_DIAL, telUri(number)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            )
+            context.startActivity(intent)
             CrashLogger.trace("ACTION_DIAL 降级拨号盘，预填号码：${maskNumber(number)}")
         } catch (e: Exception) {
             CrashLogger.trace(
@@ -79,5 +83,11 @@ object TelecomHelper {
                 )
             )
         }
+    }
+
+    private fun externalDialer(context: Context, intent: Intent): ResolveInfo? {
+        return context.packageManager
+            .queryIntentActivities(intent, 0)
+            .firstOrNull { it.activityInfo.packageName != context.packageName }
     }
 }

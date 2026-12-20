@@ -3,12 +3,13 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 拨号：本地功能所需（不使用短信，故不申请 SMS 权限）。
-         来电播报功能已按隐私要求下架，不再声明/申请 READ_CONTACTS（通讯录）。
-         本应用不是默认拨号器，simAccount / TelecomManager.placeCall 那套
-         SIM 选卡死代码已删除，随之移除 READ_PHONE_STATE：留着只会让每次拨号
-         都写一条「未授予 READ_PHONE_STATE」的误导性轨迹（真机日志实证）。
+         来电人姓名只与应用私有目录里保存的常用联系人比对，不读取系统通讯录，
+         因此不声明 READ_CONTACTS；也不申请 READ_PHONE_STATE（留着只会让每次拨号
+         都写一条「未授予 READ_PHONE_STATE」的误导性轨迹，真机日志实证）。
          CALL_PHONE 仍由点拨号时按需申请；被拒绝时降级 ACTION_DIAL（免权限），
-         打开系统拨号盘预填号码，仍能完成呼叫。 -->
+         打开系统拨号盘预填号码，仍能完成呼叫。
+         本应用作为默认电话应用提供 InCallService 来电界面；通话音频走系统
+         Telecom 通道，不接入音视频 SDK，故不申请 INTERNET / CAMERA / RECORD_AUDIO。 -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
 
     <!-- 硬件非必需：本应用可跑在没有电话模块的设备上（如平板） -->
@@ -69,11 +70,37 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- 作为默认电话应用时接收系统 DIAL 号码；号码转交现有拨号链路处理。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
         </activity>
 
-        <!-- 拨号盘 / 来电通话大卡片整套已删除（无入口死代码清理）：
-             本应用不申请 ROLE_DIALER，这两套界面常规安装下永远不会被系统拉起。
-             tel: 链接一律落到系统拨号器，不再解析回本应用。 -->
+        <!-- Telecom 来电界面服务：被设为默认电话应用后由系统电话框架绑定。
+             BIND_INCALL_SERVICE 是系统签名级绑定权限，非运行时权限；
+             服务只接收系统转交的 Call，不主动联网、不采集媒体流。 -->
+        <service
+            android:name="com.example.elderlauncher.phone.call.ElderInCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+
+        <!-- 全屏来电大卡片：锁屏 / 息屏可弹出，由 InCallService 拉起。 -->
+        <activity
+            android:name="com.example.elderlauncher.ui.IncomingCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.ElderLauncher" />
+
         <!-- 设置页：白底黑字简洁列表（浅色主题），与老人化深色桌面刻意区分 -->
         <activity
             android:name="com.example.elderlauncher.ui.SettingsActivity"
