@@ -130,6 +130,7 @@
     <string name="set_default_dialer">设为默认电话应用</string>
     <string name="set_default_dialer_tip">把「老人桌面」设为系统默认电话应用，来电时使用本应用的大卡片接听/挂断，并播报来电人姓名</string>
     <string name="dialer_already">老人桌面已经是默认电话应用了</string>
+    <string name="set_default_dialer_guide">请在打开的「默认应用」设置里点「电话应用」，选择「老人桌面」</string>
     <string name="dialer_request_failed">无法自动打开设置，请在系统设置里手动把「老人桌面」设为默认电话应用</string>
 
 </resources>

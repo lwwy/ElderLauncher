@@ -13,8 +13,8 @@ android {
         applicationId = "com.example.elderlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 50
-        versionName = "1.5.2"
+        versionCode = 51
+        versionName = "1.5.3"
 
         // 只保留测试机使用的 arm64-v8a ABI，避免打入其他架构的 native so。
         // 只保留 arm64-v8a（测试机小米 25053RT47C 即 arm64），可再砍掉约 19MB。
@@ -24,8 +24,7 @@ android {
     }
 
     // 签名密钥与密码放在仓库根目录的 keystore.properties（已被 .gitignore 排除，绝不提交）。
-    // 全新克隆 / CI 没有该文件时，debug 使用系统默认 debug 签名、release 产出未签名包，
-    // 构建不会因缺少密钥而失败；本地配置了密钥则证书保持不变，可继续覆盖安装。
+    // release 用 elderSign（本地密钥）；没有该文件时 release 产出未签名包。
     val keystoreProps = Properties()
     val keystorePropsFile = rootProject.file("keystore.properties")
     if (keystorePropsFile.exists()) {
@@ -35,6 +34,16 @@ android {
         .all { !keystoreProps.getProperty(it).isNullOrBlank() }
 
     signingConfigs {
+        // 固定的 debug 签名证书（app/debug.keystore，标准 Android Debug 自签名，已提交到仓库）。
+        // 关键：CI 每次都是全新 runner，若依赖系统默认 debug 签名，keystore 会被重新生成、
+        // 证书每次都不同，导致新 APK 无法覆盖安装（提示「签名不同」）。这里固定为仓库内证书，
+        // 保证本地与 CI、以及历次 CI 产物的签名完全一致，可互相覆盖安装。
+        create("debugKey") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (hasReleaseKey) {
             create("elderSign") {
                 storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
@@ -58,7 +67,8 @@ android {
         }
         debug {
             isMinifyEnabled = false
-            signingConfigs.findByName("elderSign")?.let { signingConfig = it }
+            // 始终使用仓库内固定 debug 证书：本地与 CI、历次构建签名一致，可覆盖安装。
+            signingConfig = signingConfigs.getByName("debugKey")
         }
     }
 

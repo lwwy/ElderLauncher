@@ -19,5 +19,9 @@ build/
 *.jks
 keystore.properties
 
+# 例外：固定的 debug 签名证书必须提交，保证 CI 每次产物签名一致、可覆盖安装。
+# debug 证书是公开的 Android Debug 自签名证书，不含任何私密信息。
+!app/debug.keystore
+
 # APK 签名产物
 *.idsig

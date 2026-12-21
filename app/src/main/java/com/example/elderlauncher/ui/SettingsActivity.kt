@@ -73,6 +73,12 @@ class SettingsActivity : AppCompatActivity() {
     internal fun restoreSystemHome(isDefaultHome: Boolean = HomeRole.isDefaultHome(this)) =
         homeRole.restoreSystemHome(isDefaultHome)
 
+    internal fun requestDefaultDialer(
+        isDialer: Boolean = homeRole.holdsDialerRole(this),
+        defaultAppsAction: String = android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+        launch: (android.content.Intent) -> Unit = { startActivity(it) }
+    ): String? = homeRole.requestDefaultDialer(isDialer, defaultAppsAction, launch)
+
     internal fun requestIgnoreBattery(
         alreadyIgnoring: Boolean = isIgnoringBatteryOptimizations(),
         resolvable: (android.content.Intent) -> Boolean = {

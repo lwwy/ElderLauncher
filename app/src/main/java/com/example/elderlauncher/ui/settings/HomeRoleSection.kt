@@ -1,9 +1,8 @@
 package com.example.elderlauncher.ui.settings
 
-import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -139,12 +138,24 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
     internal fun holdsDialerRole(ctx: Context): Boolean = DialerRole.holdsDialerRole(ctx)
 
     /**
-     * 「设为默认电话应用」主流程：优先走 RoleManager 角色申请系统弹窗；
-     * 不可用时兜底打开系统默认应用设置页。显式传入 launch 便于单元测试驱动。
-     * @return 实际启动的分支 key（role / settings）；已持有或全部失败返回 null。
+     * 「设为默认电话应用」主流程。
+     *
+     * 历史：v1.5.0 曾改成优先 RoleManager.createRequestRoleIntent(ROLE_DIALER)，
+     * 但它与默认桌面 v1.2.3 的 bug 同源——在 HyperOS 等国产 ROM 上被静默拦截：
+     * resolveActivity 能通过、startActivity 不抛异常，但就是不弹确认框。由于「取首个
+     * 能启动的入口就返回」的策略会永远停在它上面，后面真正能用的系统设置页一次都
+     * 轮不到，表现为「点击设为默认电话应用没反应」。更早的 0d2a93b 版本直接跳系统
+     * 默认应用设置页是 work 正常的，这里回到该稳定路径。
+     *
+     * 现在每次点击都直接打开系统「默认应用」设置页（该页有「电话应用」条目，可勾选），
+     * 并给出可操作的 Toast 引导；打不开时顺延到应用详情页；全都不可用也明确提示手动
+     * 路径，绝不静默失败。显式传入 intent/action 便于单元测试驱动各分支。
+     *
+     * @return 实际启动的分支 key（default_apps / app_details）；已持有或全部失败返回 null。
      */
     internal fun requestDefaultDialer(
         isDialer: Boolean = holdsDialerRole(activity),
+        defaultAppsAction: String = Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
         launch: (Intent) -> Unit = { activity.startActivity(it) }
     ): String? {
         if (isDialer) {
@@ -153,26 +164,28 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
             return null
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rm = activity.getSystemService(RoleManager::class.java)
-            val roleIntent = rm?.createRequestRoleIntent(RoleManager.ROLE_DIALER)
-            if (roleIntent != null) {
-                try {
-                    launch(roleIntent)
-                    CrashLogger.trace("默认电话应用：已发起 ROLE_DIALER 角色申请")
-                    return "role"
-                } catch (e: Exception) {
-                    CrashLogger.trace(
-                        "默认电话应用：角色申请启动失败 ${e.javaClass.simpleName}: ${e.message}"
-                    )
-                }
-            }
+        // 首选：系统「默认应用」设置页（含「电话应用」条目，可勾选）。历史验证有效。
+        try {
+            launch(Intent(defaultAppsAction))
+            Toast.makeText(activity, R.string.set_default_dialer_guide, Toast.LENGTH_LONG).show()
+            CrashLogger.trace("默认电话应用：已打开系统默认应用设置页，引导用户勾选电话应用")
+            return "default_apps"
+        } catch (e: Exception) {
+            CrashLogger.trace(
+                "默认电话应用：默认应用设置页启动失败 ${e.javaClass.simpleName}: ${e.message}"
+            )
         }
 
+        // 兜底：本应用详情页，至少让用户看到界面并知道去哪设置
         try {
-            launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-            CrashLogger.trace("默认电话应用：角色接口不可用，兜底打开默认应用设置页")
-            return "settings"
+            launch(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${activity.packageName}")
+                )
+            )
+            CrashLogger.trace("默认电话应用：默认应用页不可用，兜底打开应用详情页")
+            return "app_details"
         } catch (_: Exception) {
             Toast.makeText(activity, R.string.dialer_request_failed, Toast.LENGTH_LONG).show()
             CrashLogger.trace("默认电话应用：所有入口均不可用，已提示手动设置路径")
