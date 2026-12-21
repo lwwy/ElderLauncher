@@ -213,7 +213,7 @@ open class ContactEditActivity : AppCompatActivity() {
         } else {
             getString(R.string.confirm_delete_msg_unnamed)
         }
-        MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_ElderLauncher_DeleteDialog)
             .setTitle(R.string.confirm_delete_title)
             .setMessage(msg)
             .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }

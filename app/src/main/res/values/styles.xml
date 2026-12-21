@@ -162,6 +162,12 @@
         <item name="android:editTextColor">@color/settingsTextPrimary</item>
     </style>
 
+    <!-- 删除联系人确认弹窗：M3 对话框背景默认取 colorSurfaceContainerHigh（浅灰紫），
+         这里单独覆盖为白色，与浅色编辑页统一；文字/按钮等其他样式全部继承 M3 默认不变。 -->
+    <style name="ThemeOverlay.ElderLauncher.DeleteDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurfaceContainerHigh">@color/settingsBg</item>
+    </style>
+
     <!-- 列表行左侧主文字 -->
     <style name="SetListLabel">
         <item name="android:layout_width">0dp</item>
