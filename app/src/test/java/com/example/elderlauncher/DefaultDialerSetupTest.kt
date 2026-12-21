@@ -118,7 +118,7 @@ class DefaultDialerSetupTest {
             if (intent.action == "test.action.UNRESOLVABLE") {
                 throw android.content.ActivityNotFoundException("no activity")
             }
-            shadowOf(a).startActivity(intent)
+            a.startActivity(intent)
         }
 
         assertEquals("默认应用页失败应兜底应用详情页", "app_details", used)
