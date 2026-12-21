@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master, feature/phone-only-remove-trtc ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -39,8 +39,25 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug
 
+      # 从 build.gradle.kts 读取 versionName，把 APK 命名为「老人桌面<版本号>.apk」。
+      # 版本号唯一来源仍是 build.gradle.kts，这里只读取不硬编码，发版时无需改 workflow。
+      - name: Name APK by version
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n1)
+          if [ -z "$VERSION" ]; then
+            echo "::error::无法从 build.gradle.kts 读取 versionName"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          APK_DIR="app/build/outputs/apk/debug"
+          OLD_APK="$APK_DIR/app-debug.apk"
+          NEW_APK="$APK_DIR/老人桌面${VERSION}.apk"
+          mv "$OLD_APK" "$NEW_APK"
+          echo "APK 已命名：$NEW_APK"
+          ls -l "$APK_DIR"/*.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: elder-launcher-debug
+          name: 老人桌面${{ env.VERSION }}
           path: app/build/outputs/apk/debug/*.apk

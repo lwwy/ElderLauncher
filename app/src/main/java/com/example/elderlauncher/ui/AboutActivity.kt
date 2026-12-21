@@ -6,7 +6,7 @@ import com.example.elderlauncher.BuildConfig
 import com.example.elderlauncher.R
 
 /**
- * 关于页面：显示应用名、版本号与简介。
+ * 关于页面：显示应用名与版本号。
  * 版本号从 PackageManager 读取，跟随 build.gradle 的 versionName/versionCode，
  * 每次发版自动更新，无需手改。浅色主题，与设置页风格一致。
  */
