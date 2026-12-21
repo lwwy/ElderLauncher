@@ -43,4 +43,23 @@ object CallContactMatcher {
         if (incoming.isEmpty()) return null
         return contacts.firstOrNull { matches(incoming, normalize(it.phone)) }
     }
+
+    /**
+     * 在「按槽位顺序排列、可含空槽位（null）」的列表里查找匹配项，返回其原始槽位号；
+     * 无匹配或号码为空返回 -1。
+     *
+     * 关键：来电大卡片按原始槽位读取头像文件 contact_N.jpg，因此必须返回原始槽位号，
+     * 不能返回「过滤空槽位后的列表下标」。举例：槽位 0 为空、联系人存于槽位 1 时，
+     * 过滤后列表只有一个元素、下标为 0，若据此加载头像就会读 contact_0.jpg（空头像），
+     * 姓名正确但头像错位。本方法保留空槽位占位，从源头杜绝该错位。
+     */
+    fun matchSlot(contacts: List<LocalContacts.Contact?>, number: String): Int {
+        val incoming = normalize(number)
+        if (incoming.isEmpty()) return -1
+        for (i in contacts.indices) {
+            val c = contacts[i] ?: continue
+            if (matches(incoming, normalize(c.phone))) return i
+        }
+        return -1
+    }
 }

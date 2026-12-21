@@ -6,6 +6,8 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.TelecomManager
+import android.widget.Toast
+import com.example.elderlauncher.R
 import com.example.elderlauncher.core.CrashLogger
 
 /**
@@ -72,7 +74,8 @@ object TelecomHelper {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(EXTRA_FALLBACK_DIAL, true)
         }
-        externalDialer(context, intent)?.activityInfo?.packageName?.let(intent::setPackage)
+        val external = externalDialer(context, intent)
+        external?.activityInfo?.packageName?.let(intent::setPackage)
         try {
             context.startActivity(intent)
             CrashLogger.trace("ACTION_DIAL 降级拨号盘，预填号码：${maskNumber(number)}")
@@ -82,6 +85,16 @@ object TelecomHelper {
                     "ACTION_DIAL 也失败：${e.javaClass.name}: ${e.message}"
                 )
             )
+        }
+        // 本应用是默认拨号器、且设备上没有第二个拨号 App 时，external 为 null：
+        // ACTION_DIAL 会解析回本应用，handleDialIntent 又用 EXTRA_FALLBACK_DIAL 挡住递归，
+        // 表现为「点了拒绝权限后没反应」。给出明确提示，避免老人以为手机坏了。
+        // 真机多数设备有系统拨号盘，此分支属边缘场景，仅作兜底提示。
+        if (external == null) {
+            try {
+                Toast.makeText(context, R.string.call_no_dialer, Toast.LENGTH_LONG).show()
+            } catch (_: Throwable) {
+            }
         }
     }
 

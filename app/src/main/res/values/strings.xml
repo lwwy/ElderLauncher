@@ -37,11 +37,9 @@
     <string name="about_title">关于</string>
     <string name="about_version">版本 %1$s（%2$d）</string>
     <string name="about_app_name">老人桌面</string>
-    <string name="about_close">关闭</string>
     <string name="set_lowbattery">低电量播报</string>
 
     <!-- 桌面入口设置：隐藏/恢复首页右上角齿轮 -->
-    <string name="set_home_title">桌面入口</string>
     <string name="set_hide_settings">隐藏设置入口</string>
     <string name="set_hide_settings_tip">开启后，首页右上角的设置图标将隐藏。需要设置时，连点屏幕时间区域 5 下即可进入</string>
 
@@ -70,7 +68,6 @@
     <string name="tts_retrying">正在重新连接语音引擎…</string>
 
     <!-- 低电量播报：可选的本地提示音（未选择时仍用系统 TTS，行为与老版本一致） -->
-    <string name="set_low_tone">提示音</string>
     <string name="low_tone_status_system">当前：系统语音</string>
     <string name="low_tone_status_custom">当前：%1$s</string>
     <string name="low_tone_fallback_name">本地音频</string>
@@ -89,18 +86,14 @@
     <!-- 常用联系人管理（设置页） -->
     <string name="set_fav_title">常用联系人</string>
     <string name="contacts_edit_tip">点「编辑」可修改联系人的姓名、号码和头像</string>
-    <string name="set_fav_tip">在下方编辑桌面上的联系人（最多 3 个），可设置姓名、电话与头像；用 ↑ ↓ 调整顺序，桌面即时生效</string>
     <string name="fav_not_set">未添加</string>
 
     <!-- 设置分区标题 -->
     <string name="section_announce">语音播报</string>
     <string name="section_permission">权限与保活</string>
-    <string name="section_default">默认应用</string>
-    <string name="section_diagnostic">日志与诊断</string>
 
     <!-- 诊断日志导出 -->
     <string name="export_log">导出诊断日志</string>
-    <string name="export_log_tip">把版本、设备型号、权限状态、语音引擎状态和运行日志打包成一份文本，可直接发给我排查问题。不含联系人号码、照片、通话内容等隐私信息</string>
     <string name="export_log_chooser">把诊断日志发送给开发者</string>
     <string name="export_log_doing">正在整理日志…</string>
     <string name="export_log_saved">日志已生成：%1$s\n同时已保存到「下载」目录</string>
@@ -125,6 +118,7 @@
     <!-- 首页拦截返回键时的提示（不退出桌面，只给一句反馈） -->
     <string name="home_back_blocked">这已经是桌面首页了</string>
     <string name="call_perm_denied">未授予电话权限，已打开拨号盘，请按拨打键完成呼叫</string>
+    <string name="call_no_dialer">未授予电话权限，且没有可用的拨号应用。请在系统设置里允许本应用使用电话权限后再拨号</string>
 
     <!-- 来电大卡片（InCallService 全屏适老化界面） -->
     <string name="caller_unknown">有人来电</string>

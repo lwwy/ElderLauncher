@@ -22,22 +22,25 @@ import java.util.Locale
  *    同时用传统 streamType 参数兜底，兼容只认老参数的国产 TTS 引擎。
  */
 object TtsManager {
-    private var tts: TextToSpeech? = null
-    private var ready = false
+    // 这些状态会被主线程（首页预热、点击）与 TTS 引擎回调线程（OnInitListener）、
+    // 广播线程（BatteryReceiver 低电量播报）跨线程读写。加 @Volatile 保证可见性，
+    // 避免某线程读到过期的 ready/pending 而漏播或重复播报。
+    @Volatile private var tts: TextToSpeech? = null
+    @Volatile private var ready = false
 
     /** TTS 异步初始化期间先暂存的待播文本，就绪后立刻播出去 */
-    private var pending: String? = null
+    @Volatile private var pending: String? = null
 
     /** 最近一次失败原因，供设置页给出可操作提示 */
-    var lastError: String? = null
+    @Volatile var lastError: String? = null
         private set
 
     /** 中文语音数据是否缺失（缺数据时会播报无声） */
-    var langMissing = false
+    @Volatile var langMissing = false
         private set
 
     /** 仅供单元测试观测实际应用的音频通道（生产逻辑不依赖它） */
-    internal var appliedAudioAttributes: AudioAttributes? = null
+    @Volatile internal var appliedAudioAttributes: AudioAttributes? = null
 
     /**
      * 系统里是否有可用的 TTS 引擎。

@@ -79,10 +79,11 @@ class ElderInCallService : InCallService() {
 
     private fun presentIncoming(call: Call) {
         val number = numberFrom(call)
-        val contacts = (0 until LocalContacts.COUNT).mapNotNull { LocalContacts.get(this, it) }
-        val matched = CallContactMatcher.match(contacts, number)
-        val slot = contacts.indexOf(matched).takeIf { it >= 0 } ?: -1
-        val name = matched?.name?.takeIf { it.isNotBlank() }
+        // 保留原始槽位（含空槽位 null）：头像按 contact_N.jpg 的原始槽位存储，
+        // 必须用原始槽位号去加载，不能用过滤空槽位后的列表下标（否则空槽位在前时头像错位）。
+        val slots = (0 until LocalContacts.COUNT).map { LocalContacts.get(this, it) }
+        val slot = CallContactMatcher.matchSlot(slots, number)
+        val name = slots.getOrNull(slot)?.name?.takeIf { it.isNotBlank() }
 
         // 振铃播报：本地 TTS，纯离线；匹配不到姓名时兜底「有人来电」。
         val announce = if (name != null) "$name 打来电话，请接听" else "有人来电，请接听"

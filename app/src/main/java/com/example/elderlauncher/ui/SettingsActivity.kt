@@ -1,14 +1,10 @@
 package com.example.elderlauncher.ui
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.HomeRole
-import com.example.elderlauncher.ui.settings.AnnounceSection
 import com.example.elderlauncher.ui.settings.HomeRoleSection
 import com.example.elderlauncher.ui.settings.PermissionSection
 
@@ -26,16 +22,7 @@ import com.example.elderlauncher.ui.settings.PermissionSection
  */
 class SettingsActivity : AppCompatActivity() {
 
-    /**
-     * SAF 选提示音：主页已无此入口，保留仅为兼容历史委托；
-     * 真实的文件选择发生在 [AnnounceActivity]。
-     */
-    private val tonePicker = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> announce.onTonePicked(uri) }
-
     // Section 实例仅供对外委托方法调用；主页布局不含这些控件，故不 bind()。
-    private val announce by lazy { AnnounceSection(this, ::pickTone) }
     private val homeRole by lazy { HomeRoleSection(this) }
     private val permission by lazy { PermissionSection(this) }
 
@@ -71,20 +58,9 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** 兼容历史委托：主页已无选提示音入口，实际选择发生在 AnnounceActivity */
-    private fun pickTone() {
-        try {
-            tonePicker.launch(arrayOf("audio/*"))
-        } catch (_: Exception) {
-            Toast.makeText(this, R.string.low_tone_failed, Toast.LENGTH_LONG).show()
-        }
-    }
-
     // ------------------------------------------------------------------
     // 以下 internal 方法为既有单元测试的驱动入口，转发到对应分区，行为不变
     // ------------------------------------------------------------------
-
-    internal fun onTonePicked(uri: Uri?) = announce.onTonePicked(uri)
 
     internal fun requestDefaultHome(
         isDefault: Boolean = HomeRole.isDefaultHome(this),

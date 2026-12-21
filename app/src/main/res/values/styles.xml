@@ -44,128 +44,9 @@
          被系统重建时会反复重播启动画面，表现为「闪一下图标再出界面」。
          直接用纯色窗口背景（与桌面内容同色），重建也只是一帧纯色，无可感闪烁。 -->
 
-    <!-- ==================== 文字语义令牌 ==================== -->
-
-    <!-- 设置页分区标题 -->
-    <style name="SectionTitle">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">@dimen/textLabel</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:layout_marginTop">20dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
-    </style>
-
-    <!-- 设置项下面的说明小字 -->
-    <style name="HintText">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">@dimen/textCaption</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:paddingTop">6dp</item>
-        <item name="android:paddingBottom">8dp</item>
-    </style>
-
-    <!-- 二级设置项标签（如「提示音」）：比行标题小一号、颜色降权。
-         用来表达「这块从属于上面那一行」，避免看起来是并列的第三个设置项 -->
-    <style name="SubItemLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">@dimen/textLabel</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-    </style>
-
-    <!-- 二级设置项的状态文字：单行省略，避免长文件名把下面的按钮挤下去 -->
-    <style name="SubItemStatus">
-        <item name="android:textSize">@dimen/textTiny</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <!-- 设置页卡片：统一的表面色 + 大圆角 + 1dp 描边 -->
-    <style name="SettingsCard" parent="Widget.Material3.CardView.Filled">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="cardBackgroundColor">?attr/colorSurface</item>
-        <item name="cardCornerRadius">@dimen/cornerLarge</item>
-        <item name="strokeColor">?attr/colorOutline</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="contentPadding">16dp</item>
-    </style>
-
     <!-- ==================== 设置页：常规 UI 尺寸（非老人化） ====================
          设置页由子女代老人配置，追求一屏多信息、扫读效率高，故用常规手机 UI 尺寸，
          与首页/联系人编辑的老人化大字号刻意区分。首页老人化样式不受影响。 -->
-    <style name="SetSectionTitle">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:layout_marginTop">14dp</item>
-        <item name="android:layout_marginBottom">6dp</item>
-    </style>
-
-    <style name="SetHint">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:lineSpacingExtra">2dp</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:paddingTop">2dp</item>
-        <item name="android:paddingBottom">6dp</item>
-    </style>
-
-    <style name="SetRowLabel">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-    </style>
-
-    <style name="SetSubLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-    </style>
-
-    <style name="SetSubStatus">
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="SetCard" parent="Widget.Material3.CardView.Filled">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="cardCornerRadius">10dp</item>
-        <item name="cardElevation">0dp</item>
-        <item name="contentPadding">12dp</item>
-    </style>
-
-    <!-- 设置页常规按钮：比老人化 BigButton 明显收紧 -->
-    <style name="SetButton" parent="Widget.Material3.Button">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">44dp</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-    </style>
-
-    <style name="SetButtonOutlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">44dp</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-    </style>
 
     <!-- 编辑联系人页：头像下的紧凑小按钮（从相册/拍照），并排各占一半 -->
     <style name="EditMiniButton" parent="Widget.Material3.Button.OutlinedButton">
@@ -183,25 +64,6 @@
     </style>
 
     <!-- ==================== 按钮 ==================== -->
-
-    <!-- 大字号主按钮（Material 3 填充按钮） -->
-    <style name="BigButton" parent="Widget.Material3.Button">
-        <item name="android:textSize">@dimen/textHeadline</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:padding">20dp</item>
-        <item name="android:layout_margin">8dp</item>
-        <item name="android:minHeight">64dp</item>
-        <item name="cornerRadius">@dimen/cornerLarge</item>
-    </style>
-
-    <!-- 描边按钮：用于“恢复系统桌面”这类次要/逆向操作，视觉上不与主按钮抢焦点 -->
-    <style name="BigButton.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:textSize">@dimen/textSection</item>
-        <item name="android:padding">16dp</item>
-        <item name="android:layout_margin">8dp</item>
-        <item name="android:minHeight">56dp</item>
-        <item name="cornerRadius">@dimen/cornerLarge</item>
-    </style>
 
     <!-- 设置页联系人行的 ↑ ↓ 排序按钮：无背景、无阴影的纯箭头。
          常规列表尺寸，视觉收紧（36dp）；minWidth/minHeight 保留 40dp 触摸区兼顾可点。 -->
@@ -239,12 +101,6 @@
     <style name="AvatarRounded">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/cornerNone</item>
-    </style>
-
-    <!-- 设置页小头像缩略图 -->
-    <style name="AvatarThumb">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/cornerMedium</item>
     </style>
 
     <!-- ==================== 设置页：浅色简洁列表（截图风格） ====================
@@ -354,13 +210,6 @@
         <item name="iconTint">@color/settingsTextHint</item>
     </style>
 
-    <!-- 分区之间的浅灰间隔块 -->
-    <style name="SetListGap">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">8dp</item>
-        <item name="android:background">@color/settingsDivider</item>
-    </style>
-
     <!-- 开关：谷歌官方 Material 3 标准样式（Widget.Material3.CompoundButton.MaterialSwitch）。
          不自定义 track/thumb 形状参数，尺寸/圆角/对勾图标全部由官方默认控制；
          颜色走 M3 主题语义色（本页主题已把 primary/onPrimary/outline/surfaceVariant 收敛为中性灰），
@@ -387,13 +236,6 @@
         <item name="android:background">@null</item>
         <!-- 去掉按压 elevation 抬升动画(与 thumb morph 动画无关，避免额外阴影) -->
         <item name="android:stateListAnimator">@null</item>
-    </style>
-
-    <!-- 编辑联系人开关：在 SetSwitch 基础上放大整体比例(scale 1.0，官方原尺寸，
-         比设置页的 0.85 更大)。pivotX=0 保证放大后仍以左缘为轴，文字对齐描边框。 -->
-    <style name="SetSwitchLarge" parent="SetSwitch">
-        <item name="android:scaleX">1.0</item>
-        <item name="android:scaleY">1.0</item>
     </style>
 
     <!-- 列表行内的小文字按钮（测试/选提示音）：中性深灰，去蓝 -->

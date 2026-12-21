@@ -60,4 +60,27 @@ class CallContactMatcherTest {
         // 短号后缀不足 7 位，不允许后缀误命中
         assertNull(CallContactMatcher.match(contacts, "999123456"))
     }
+
+    @Test
+    fun matchSlot_returnsOriginalSlotWhenEarlierSlotsAreEmpty() {
+        // 回归：来电头像按原始槽位 contact_N.jpg 读取。空槽位在前时，
+        // 必须返回联系人的原始槽位号（1），而非过滤后列表下标（0），否则头像错位。
+        val slots = listOf(null, contact("13800138000", "张阿姨"), null)
+        assertEquals(1, CallContactMatcher.matchSlot(slots, "13800138000"))
+    }
+
+    @Test
+    fun matchSlot_returnsOriginalSlotWithLeadingEmptySlots() {
+        // 两个空槽位在前，联系人在槽位 2
+        val slots = listOf(null, null, contact("13911112222", "李叔叔"))
+        assertEquals(2, CallContactMatcher.matchSlot(slots, "+86 139-1111-2222"))
+    }
+
+    @Test
+    fun matchSlot_noMatchOrEmptyNumberReturnsMinusOne() {
+        val slots = listOf(null, contact("13800138000"), null)
+        assertEquals(-1, CallContactMatcher.matchSlot(slots, "120"))
+        assertEquals(-1, CallContactMatcher.matchSlot(slots, ""))
+        assertEquals(-1, CallContactMatcher.matchSlot(listOf(null, null, null), "13800138000"))
+    }
 }
