@@ -84,16 +84,15 @@ class CallUiStateTest {
     }
 
     @Test
-    fun settings_defaultDialerEntryRemovedWithManualHint() {
+    fun settings_defaultDialerEntryRemoved() {
         val layout = File("src/main/res/layout/activity_home_role.xml").readText()
         assertFalse("设置页不得再有「设为默认电话应用」按钮", layout.contains("btnDefaultDialer"))
-        assertTrue("页面底部必须保留手动设置提示语", layout.contains("set_dialer_hint"))
+        assertFalse("页面底部的默认电话提示语应已移除", layout.contains("set_dialer_hint"))
         assertTrue("两个桌面按钮必须相邻", layout.indexOf("btnDefault") < layout.indexOf("btnRestoreHome"))
 
         val strings = File("src/main/res/values/strings.xml").readText()
-        for (removed in listOf("set_default_dialer\"", "dialer_already", "set_default_dialer_guide", "dialer_request_failed")) {
+        for (removed in listOf("set_default_dialer\"", "dialer_already", "set_default_dialer_guide", "dialer_request_failed", "set_dialer_hint")) {
             assertFalse("入口相关文案应已删除：$removed", strings.contains(removed))
         }
-        assertTrue("必须新增提示语", strings.contains("set_dialer_hint"))
     }
 }

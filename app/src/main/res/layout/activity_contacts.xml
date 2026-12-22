@@ -42,17 +42,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 提示：点编辑可改姓名/号码/头像/视频账号 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp"
-            android:text="@string/contacts_edit_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
-
         <!-- 联系人行容器（id 供 ContactsSection 复用） -->
         <LinearLayout
             android:id="@+id/favContainer"

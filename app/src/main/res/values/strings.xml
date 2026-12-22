@@ -132,7 +132,15 @@
     <string name="caller_unknown_number">未知号码</string>
     <string name="call_audio_speaker_on">免提已开</string>
     <string name="call_audio_speaker_off">免提已关</string>
-    <!-- 桌面与默认应用页底部固定提示（默认电话应用入口已移除） -->
-    <string name="set_dialer_hint">来电播报姓名和来电大卡片需要把“老人桌面”设为默认电话应用：打开手机「设置 → 默认应用 → 电话应用」，选择“老人桌面”。设好后打电话、接电话都会显示本应用的大字界面</string>
+
+    <!-- 通话界面预览（二级测试页，仅本地模拟，不拨打真实电话） -->
+    <string name="mock_call_title">通话界面预览</string>
+    <string name="mock_call_tip">仅模拟来电与通话中界面，不会拨打真实电话；点「接听」可查看通话中的界面</string>
+    <string name="mock_call_with_avatar">有头像联系人来电</string>
+    <string name="mock_call_no_avatar">无头像联系人来电</string>
+    <string name="mock_call_unknown">陌生来电</string>
+    <string name="mock_call_dialing">去电拨号中</string>
+    <string name="mock_proximity_near">模拟贴近脸部（黑屏 / 禁用触摸）</string>
+    <string name="mock_proximity_far">模拟远离脸部（恢复亮屏 / 触摸）</string>
 
 </resources>

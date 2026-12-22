@@ -53,55 +53,23 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </LinearLayout>
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp"
-            android:text="@string/set_hide_settings_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
 
         <!-- 设为默认桌面 / 恢复系统桌面：两个高频操作相邻排列 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDefault"
             style="@style/SetListButton"
             android:text="@string/set_default_launcher" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp"
-            android:text="@string/set_default_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRestoreHome"
             style="@style/SetListButton"
             android:text="@string/restore_system_home" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:text="@string/restore_system_home_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
 
-        <!-- 页面底部固定提示：默认电话应用改在系统设置里手动完成 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:lineSpacingExtra="6dp"
-            android:text="@string/set_dialer_hint"
-            android:textColor="@color/settingsTextHint"
-            android:textSize="13sp" />
+        <!-- 通话界面预览入口：三个模拟场景收进独立二级页，上方不加分隔横线。 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rowMockCallPreview"
+            style="@style/SetListButton"
+            android:text="@string/mock_call_title" />
 
     </LinearLayout>
 </ScrollView>

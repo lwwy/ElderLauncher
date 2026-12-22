@@ -147,6 +147,10 @@
             android:exported="false"
             android:theme="@style/Theme.ElderLauncher.Settings" />
         <activity
+            android:name="com.example.elderlauncher.ui.MockCallPreviewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ElderLauncher.Settings" />
+        <activity
             android:name="com.example.elderlauncher.ui.PermissionActivity"
             android:exported="false"
             android:theme="@style/Theme.ElderLauncher.Settings" />

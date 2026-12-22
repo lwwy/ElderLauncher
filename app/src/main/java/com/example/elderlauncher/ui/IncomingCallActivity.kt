@@ -1,19 +1,28 @@
 package com.example.elderlauncher.ui
 
 import android.content.Intent
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.example.elderlauncher.R
+import com.example.elderlauncher.core.TtsManager
+import com.example.elderlauncher.data.LocalContacts
+import com.example.elderlauncher.phone.call.CallPreview
 import com.example.elderlauncher.phone.call.CallUiMode
 import com.example.elderlauncher.phone.call.CallUiState
 import com.example.elderlauncher.phone.call.ElderInCallService
+import com.google.android.material.imageview.ShapeableImageView
 
 /**
  * 全屏适老化通话界面：作为默认电话应用后接管来电、去电拨号中与通话中全部状态。
@@ -44,11 +53,32 @@ class IncomingCallActivity : AppCompatActivity() {
         const val EXTRA_NUMBER = "extra_number"
         const val EXTRA_NAME = "extra_name"
         const val EXTRA_AVATAR_SLOT = "extra_avatar_slot"
+        private const val EXTRA_MOCK_PROXIMITY_NEAR = "extra_mock_proximity_near"
+
+        /** 去电预览拨号后自动模拟接通的等待时长（毫秒）。 */
+        private const val MOCK_DIALING_CONNECT_DELAY_MILLIS = 3000L
+
+        /** 来电预览界面先显示，播报延迟时长（毫秒），避免号码首位数字被吞。 */
+        private const val MOCK_ANNOUNCE_DELAY_MILLIS = 600L
     }
+
+    /** 本地预览模式：不连接 Telecom，按钮只切换界面状态并关闭页面，不调用真实服务。 */
+    private var mockMode = false
+    private var mockState: CallUiState? = null
+    private var mockSpeakerOn = false
+    private var mockRingtone: Ringtone? = null
+    private var mockHangupRunnable: Runnable? = null
+    private var mockAnnounceRunnable: Runnable? = null
+
+    /** 贴近脸部保护：ACTIVE 通话中获取接近锁；贴近时禁用挂断 / 免提触摸，远离后恢复。 */
+    private var proximityWakeLock: PowerManager.WakeLock? = null
+    private var proximityNear = false
+    private var proximityProtected = false
 
     private lateinit var tvName: TextView
     private lateinit var tvNumber: TextView
     private lateinit var tvCallState: TextView
+    private lateinit var imgAvatar: ShapeableImageView
     private lateinit var btnReject: View
     private lateinit var tvRejectLabel: TextView
     private lateinit var btnAnswer: View
@@ -68,9 +98,12 @@ class IncomingCallActivity : AppCompatActivity() {
         setContentView(R.layout.activity_incoming_call)
         onBackPressedDispatcher.addCallback(this, backCallback)
 
+        mockMode = intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)
+
         tvName = findViewById(R.id.tvCallerName)
         tvNumber = findViewById(R.id.tvCallerNumber)
         tvCallState = findViewById(R.id.tvCallState)
+        imgAvatar = findViewById(R.id.imgCallAvatar)
         btnReject = findViewById(R.id.btnReject)
         tvRejectLabel = findViewById(R.id.tvRejectLabel)
         btnAnswer = findViewById(R.id.btnAnswer)
@@ -80,25 +113,140 @@ class IncomingCallActivity : AppCompatActivity() {
         btnHangup = findViewById(R.id.btnHangup)
 
         btnReject.setOnClickListener {
-            ElderInCallService.rejectCurrent()
-            finish()
+            if (mockMode) {
+                finish()
+            } else {
+                ElderInCallService.rejectCurrent()
+                finish()
+            }
         }
         btnHangup.setOnClickListener {
-            ElderInCallService.rejectCurrent()
-            finish()
+            if (mockMode) {
+                finish()
+            } else {
+                ElderInCallService.rejectCurrent()
+                finish()
+            }
         }
         btnAudioRoute.setOnClickListener {
-            ElderInCallService.toggleSpeakerRoute()?.let { renderAudioRoute(it) }
+            if (mockMode) {
+                mockSpeakerOn = !mockSpeakerOn
+                renderAudioRoute(mockSpeakerOn)
+            } else {
+                ElderInCallService.toggleSpeakerRoute()?.let { renderAudioRoute(it) }
+            }
         }
         btnAnswer.setOnClickListener {
-            btnAnswer.isClickable = false
-            ElderInCallService.answerCurrent()
-            // 接通后由 ElderInCallService 收到 STATE_ACTIVE 切到「通话中」按钮栏；
-            // 这里先禁点，防止状态回调到达前的重复点击。
+            if (mockMode) {
+                answerMockCall()
+            } else {
+                btnAnswer.isClickable = false
+                ElderInCallService.answerCurrent()
+                // 接通后由 ElderInCallService 收到 STATE_ACTIVE 切到「通话中」按钮栏；
+                // 这里先禁点，防止状态回调到达前的重复点击。
+            }
         }
 
-        // 注册并立即按 Telecom 最新状态渲染（包含服务已先于 Activity 收到状态变化的情况）
-        ElderInCallService.onUiReady(this)
+        // 预览挂断 / 退出页面：一并停止铃声与残留播报。
+        mockHangupRunnable?.let { handler.removeCallbacks(it) }
+
+        if (mockMode) {
+            // 预览模式：按场景构造本地状态直接渲染，不向 InCallService 注册、不触发真实通话。
+            val scenario = intent.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
+            val previewMode = intent.getIntExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.INCOMING)
+            val contact = LocalContacts.get(this, CallPreview.CONTACT_SLOT)
+            mockState = CallPreview.incomingState(scenario, contact?.name, contact?.phone, previewMode)
+            renderCall(mockState!!)
+            if (mockState!!.mode == CallUiMode.INCOMING) {
+                startMockIncomingAudio(mockState!!)
+            } else if (mockState!!.mode == CallUiMode.DIALING) {
+                scheduleMockConnect()
+            }
+            if (intent.getBooleanExtra(EXTRA_MOCK_PROXIMITY_NEAR, false)) {
+                setMockProximityNear(true)
+            }
+        } else {
+            // 注册并立即按 Telecom 最新状态渲染（包含服务已先于 Activity 收到状态变化的情况）
+            ElderInCallService.onUiReady(this)
+        }
+    }
+
+    /** 预览模式下的「接听」：本地把来电状态切到通话中，不调用 Telecom answer；接通后默认免提开启。 */
+    private fun answerMockCall() {
+        val base = mockState ?: return
+        mockState = base.copy(
+            mode = CallUiMode.ACTIVE,
+            startedAtMillis = System.currentTimeMillis()
+        )
+        btnAnswer.isClickable = false
+        stopMockCallAudio()
+        mockSpeakerOn = true
+        renderCall(mockState!!)
+    }
+
+    /** 预览来电：循环系统默认铃声；界面先显示，短暂延迟后再播报，避免号码首字被语音启动吞掉。 */
+    private fun startMockIncomingAudio(state: CallUiState) {
+        if (state.mode != CallUiMode.INCOMING) return
+        stopMockRingtone()
+        stopMockAnnounce()
+        try {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            mockRingtone = RingtoneManager.getRingtone(applicationContext, uri)
+            mockRingtone?.play()
+        } catch (e: Exception) {
+            mockRingtone = null
+        }
+        val text = incomingAnnounce(state)
+        val announce = Runnable {
+            if (isFinishing || isDestroyed) return@Runnable
+            TtsManager.speakNow(applicationContext, text)
+        }
+        mockAnnounceRunnable = announce
+        handler.postDelayed(announce, MOCK_ANNOUNCE_DELAY_MILLIS)
+    }
+
+    private fun stopMockAnnounce() {
+        mockAnnounceRunnable?.let { handler.removeCallbacks(it) }
+        mockAnnounceRunnable = null
+    }
+
+    /** 真机 / 预览共用的来电播报文案：有姓名念姓名；陌生来电念号码；都没有才提示有人来电。 */
+    internal fun incomingAnnounce(state: CallUiState): String = when {
+        !state.name.isNullOrBlank() -> "${state.name} 打来电话，请接听"
+        state.number.isNotBlank() -> "${state.number} 打来电话，请接听"
+        else -> "有人来电，请接听"
+    }
+
+    /** 停止预览铃声、待播报任务与正在播报的 TTS，避免残留语音压过通话声音。 */
+    private fun stopMockCallAudio() {
+        stopMockRingtone()
+        stopMockAnnounce()
+        TtsManager.stopSpeaking()
+    }
+
+    /** 去电预览：拨号几秒后自动模拟接通，进入通话中界面；不连接真实 Telecom。 */
+    private fun scheduleMockConnect() {
+        mockHangupRunnable?.let { handler.removeCallbacks(it) }
+        val base = mockState ?: return
+        val connect = Runnable {
+            if (isFinishing || isDestroyed) return@Runnable
+            mockState = base.copy(
+                mode = CallUiMode.ACTIVE,
+                startedAtMillis = System.currentTimeMillis()
+            )
+            mockSpeakerOn = true
+            renderCall(mockState!!)
+        }
+        mockHangupRunnable = connect
+        handler.postDelayed(connect, MOCK_DIALING_CONNECT_DELAY_MILLIS)
+    }
+
+    private fun stopMockRingtone() {
+        try {
+            mockRingtone?.stop()
+        } catch (_: Exception) {
+        }
+        mockRingtone = null
     }
 
     /** 由 ElderInCallService 在 Telecom 状态变化时调用，始终运行在主线程。 */
@@ -107,34 +255,122 @@ class IncomingCallActivity : AppCompatActivity() {
         val effective = if (state.mode != CallUiMode.UNKNOWN) state else stateFromIntent()
 
         val name = effective.name?.takeIf { it.isNotBlank() }
-        tvName.text = name ?: getString(
-            if (effective.mode == CallUiMode.INCOMING) R.string.caller_unknown
-            else R.string.caller_unknown_number
+        val hasNumber = effective.number.isNotBlank()
+        val hasAvatar = renderAvatar(effective.avatarSlot)
+        tvName.text = name.orEmpty()
+        tvName.visibility = if (name != null) View.VISIBLE else View.GONE
+        tvNumber.text = effective.number
+        // 有头像的联系人重点展示头像：来电、去电拨号中、通话中都不再显示号码；
+        // 陌生来电无头像、无姓名时，号码作为主信息放大加粗显示。预览与真机走同一套规则。
+        val hideNumberWithAvatar = hasAvatar
+        tvNumber.visibility = if (hasNumber && !hideNumberWithAvatar) View.VISIBLE else View.GONE
+        tvNumber.setTypeface(
+            tvNumber.typeface,
+            if (name == null && hasNumber) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         )
-        tvNumber.text = effective.number.ifBlank { getString(R.string.caller_unknown_number) }
 
         when (effective.mode) {
             CallUiMode.INCOMING -> {
-                tvCallState.text = getString(R.string.call_state_incoming)
+                // 有头像联系人重点展示头像，隐藏「来电」状态文字；其余来电场景保留白色状态文字。
+                if (hasAvatar) {
+                    tvCallState.visibility = View.GONE
+                } else {
+                    tvCallState.visibility = View.VISIBLE
+                    tvCallState.text = getString(R.string.call_state_incoming)
+                    tvCallState.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+                }
                 showBigButtons()
                 stopTimer()
             }
             CallUiMode.DIALING -> {
+                tvCallState.visibility = View.VISIBLE
                 tvCallState.text = getString(R.string.call_state_dialing)
+                tvCallState.setTextColor(ContextCompat.getColor(this, android.R.color.white))
                 showControlBar()
                 stopTimer()
             }
             CallUiMode.ACTIVE -> {
+                tvCallState.visibility = View.VISIBLE
+                tvCallState.setTextColor(ContextCompat.getColor(this, R.color.callStateBlue))
                 showControlBar()
                 startTimer(effective)
             }
             else -> {
+                tvCallState.visibility = View.VISIBLE
                 tvCallState.text = getString(R.string.call_state_incoming)
+                tvCallState.setTextColor(ContextCompat.getColor(this, android.R.color.white))
                 showControlBar()
                 stopTimer()
             }
         }
-        renderAudioRoute(ElderInCallService.speakerOn)
+        renderAudioRoute(if (mockMode) mockSpeakerOn else ElderInCallService.speakerOn)
+
+        // 只有接通后的通话中启用贴近保护；振铃、拨号等待保持亮屏且按钮可用。
+        applyProximityProtection(effective.mode == CallUiMode.ACTIVE)
+    }
+
+    /** 接通后启用 / 释放贴近保护；贴近时禁用挂断与免提触摸，避免脸颊误触挂断。 */
+    private fun applyProximityProtection(enabled: Boolean) {
+        if (enabled && !proximityProtected) {
+            proximityProtected = true
+            acquireProximityLock()
+        } else if (!enabled && proximityProtected) {
+            proximityProtected = false
+            releaseProximityLock()
+            setProximityNear(false)
+        }
+    }
+
+    private fun acquireProximityLock() {
+        if (proximityWakeLock != null) return
+        try {
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            proximityWakeLock = pm.newWakeLock(
+                PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
+                "ElderLauncher:CallProximity"
+            )
+            proximityWakeLock?.acquire()
+        } catch (e: Exception) {
+            proximityWakeLock = null
+        }
+    }
+
+    private fun releaseProximityLock() {
+        try {
+            if (proximityWakeLock?.isHeld == true) proximityWakeLock?.release()
+        } catch (_: Exception) {
+        }
+        proximityWakeLock = null
+    }
+
+    /** 预览模式下模拟贴近 / 远离；真机由系统接近锁在贴近时触发黑屏，这里同步按钮触摸状态。 */
+    internal fun setMockProximityNear(near: Boolean) {
+        if (!mockMode) return
+        setProximityNear(near)
+    }
+
+    private fun setProximityNear(near: Boolean) {
+        if (proximityNear == near) return
+        proximityNear = near
+        val enabled = !near
+        btnHangup.isEnabled = enabled
+        btnAudioRoute.isEnabled = enabled
+        btnHangup.alpha = if (enabled) 1f else 0.45f
+        btnAudioRoute.alpha = if (enabled) 1f else 0.45f
+    }
+
+    /** 有头像时显示照片；无头像联系人或陌生来电都隐藏头像占位图。返回头像是否成功加载。 */
+    private fun renderAvatar(avatarSlot: Int): Boolean {
+        val avatar = if (avatarSlot >= 0) LocalContacts.loadAvatar(this, avatarSlot) else null
+        if (avatar != null) {
+            imgAvatar.visibility = View.VISIBLE
+            imgAvatar.imageTintList = null
+            imgAvatar.setImageBitmap(avatar)
+            return true
+        }
+        imgAvatar.visibility = View.GONE
+        imgAvatar.setImageBitmap(null)
+        return false
     }
 
     /** 由 ElderInCallService 在音频路由变化时调用（主线程已保证）。 */
@@ -143,12 +379,19 @@ class IncomingCallActivity : AppCompatActivity() {
         btnAudioRoute.text = getString(
             if (speakerOn) R.string.call_audio_speaker_on else R.string.call_audio_speaker_off
         )
+        // 免提开启时文字用通话状态同款蓝色；关闭保持中性浅色。
+        val textColor = ContextCompat.getColor(
+            this, if (speakerOn) R.color.callStateBlue else R.color.colorOnSurface
+        )
+        btnAudioRoute.setTextColor(textColor)
     }
 
     /** 来电：上半红「挂断」+ 下半绿「接听」两半卡片，老人超大热区操作。 */
     private fun showBigButtons() {
         btnReject.visibility = View.VISIBLE
         btnReject.isClickable = true
+        btnReject.setBackgroundColor(ContextCompat.getColor(this, R.color.callRejectRed))
+        tvRejectLabel.visibility = View.VISIBLE
         tvRejectLabel.text = getString(R.string.call_action_reject)
         btnAnswer.visibility = View.VISIBLE
         btnAnswer.isClickable = true
@@ -156,10 +399,12 @@ class IncomingCallActivity : AppCompatActivity() {
         controlBar.visibility = View.GONE
     }
 
-    /** 去电拨号中 / 通话中：两半卡片收起，底部正常大小「免提 + 挂断」按钮栏。 */
+    /** 去电拨号中 / 通话中：绿色接听卡片收起，上半区转为深色信息区，底部显示按钮栏。 */
     private fun showControlBar() {
-        btnReject.visibility = View.GONE
+        btnReject.visibility = View.VISIBLE
         btnReject.isClickable = false
+        btnReject.setBackgroundColor(ContextCompat.getColor(this, R.color.colorBackground))
+        tvRejectLabel.visibility = View.GONE
         btnAnswer.visibility = View.GONE
         btnAnswer.isClickable = false
         controlBar.visibility = View.VISIBLE
@@ -196,11 +441,26 @@ class IncomingCallActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        ElderInCallService.onUiReady(this)
+        if (intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)) {
+            mockMode = true
+            val scenario = intent.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
+            val previewMode = intent.getIntExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.INCOMING)
+            val contact = LocalContacts.get(this, CallPreview.CONTACT_SLOT)
+            mockState = CallPreview.incomingState(scenario, contact?.name, contact?.phone, previewMode)
+            renderCall(mockState!!)
+            if (mockState!!.mode == CallUiMode.DIALING) scheduleMockConnect()
+        } else {
+            ElderInCallService.onUiReady(this)
+        }
     }
 
     override fun onDestroy() {
         stopTimer()
+        mockHangupRunnable?.let { handler.removeCallbacks(it) }
+        stopMockAnnounce()
+        stopMockCallAudio()
+        proximityProtected = false
+        releaseProximityLock()
         if (ElderInCallService.activityRef?.get() === this) {
             ElderInCallService.activityRef = null
         }

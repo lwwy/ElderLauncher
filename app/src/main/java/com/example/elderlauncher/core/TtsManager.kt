@@ -204,6 +204,15 @@ object TtsManager {
         // tts 非空但未 ready：说明正在初始化，pending 已存，就绪后自动播
     }
 
+    /** 立即打断当前播报（接听 / 挂断 / 退出通话时调用），避免残留语音影响通话声音。 */
+    fun stopSpeaking() {
+        pending = null
+        try {
+            tts?.stop()
+        } catch (_: Exception) {
+        }
+    }
+
     fun shutdown() {
         try {
             tts?.shutdown()

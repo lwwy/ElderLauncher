@@ -8,15 +8,16 @@ import androidx.appcompat.widget.SwitchCompat
 import com.example.elderlauncher.R
 import com.example.elderlauncher.core.CrashLogger
 import com.example.elderlauncher.core.HomeRole
+import com.example.elderlauncher.ui.MockCallPreviewActivity
 import com.google.android.material.button.MaterialButton
 import com.example.elderlauncher.data.Prefs
 
 /**
  * 设置页「桌面入口」+「默认应用」两个分区：隐藏设置齿轮开关、设为默认桌面、恢复系统桌面。
  *
- * 「设为默认电话应用」入口已在 1.5.6 移除：国产 ROM 上角色申请被静默拦截/提示文案
- * 与实际页面不符，长期无法给出可靠反馈；改为布局底部的固定提示语，引导到
- * 系统设置手动完成（Manifest 的候选声明与 InCallService 全部保留，不影响能力）。
+ * 「设为默认电话应用」入口已移除：国产 ROM 上角色申请被静默拦截/提示文案
+ * 与实际页面不符，长期无法给出可靠反馈；Manifest 的候选声明与 InCallService
+ * 全部保留，不影响系统电话能力。
  *
  * 从 [com.example.elderlauncher.ui.SettingsActivity] 拆出的独立职责块，行为与原实现一致。
  * [wasDefaultHome] 等状态由本类持有，Activity 通过同名 internal 方法做薄委托，
@@ -40,6 +41,11 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
         }
         activity.findViewById<MaterialButton>(R.id.btnRestoreHome).setOnClickListener {
             restoreSystemHome()
+        }
+
+        // 通话界面预览：三种联系人状态收进独立二级页，不触发真实 Telecom 通话。
+        activity.findViewById<MaterialButton>(R.id.rowMockCallPreview).setOnClickListener {
+            activity.startActivity(Intent(activity, MockCallPreviewActivity::class.java))
         }
 
         wasDefaultHome = HomeRole.isDefaultHome(activity)

@@ -47,29 +47,12 @@
             android:id="@+id/btnAutostart"
             style="@style/SetListButton"
             android:text="@string/btn_autostart" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp"
-            android:text="@string/autostart_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
 
         <!-- 忽略电池优化 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBattery"
             style="@style/SetListButton"
             android:text="@string/btn_battery" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:text="@string/battery_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
 
     </LinearLayout>
 </ScrollView>

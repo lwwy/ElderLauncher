@@ -1,6 +1,8 @@
 package com.example.elderlauncher.phone.call
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -29,6 +31,9 @@ import java.lang.ref.WeakReference
  */
 class ElderInCallService : InCallService() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var announceRunnable: Runnable? = null
+
     companion object {
         @Volatile
         private var current: Call? = null
@@ -56,6 +61,9 @@ class ElderInCallService : InCallService() {
         /** 当前这通来电是否已播报过，避免 RINGING 多次回调重复念姓名。 */
         @Volatile
         private var incomingAnnounced = false
+
+        /** 来电界面先显示，播报延迟时长（毫秒），避免号码首位数字被吞。 */
+        private const val INCOMING_ANNOUNCE_DELAY_MILLIS = 600L
 
         /**
          * 免提 / 听筒切换：去电与通话中的按钮栏调用。
@@ -109,6 +117,11 @@ class ElderInCallService : InCallService() {
         /** 接听当前来电（音频通话）。由来电大卡片的绿色按钮调用。 */
         fun answerCurrent() {
             val call = current ?: return
+            instance?.let { svc ->
+                svc.announceRunnable?.let(svc.handler::removeCallbacks)
+                svc.announceRunnable = null
+            }
+            TtsManager.stopSpeaking()
             try {
                 call.answer(VideoProfile.STATE_AUDIO_ONLY)
                 CrashLogger.trace("来电已接听（音频）")
@@ -137,6 +150,8 @@ class ElderInCallService : InCallService() {
     }
 
     override fun onDestroy() {
+        announceRunnable?.let(handler::removeCallbacks)
+        announceRunnable = null
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -175,6 +190,13 @@ class ElderInCallService : InCallService() {
         if (current === call) onCallEnded(call)
     }
 
+    /** 来电播报文案：有姓名念姓名；陌生来电念号码；都没有才提示有人来电。 */
+    private fun announceIncoming(name: String?, number: String): String = when {
+        !name.isNullOrBlank() -> "$name 打来电话，请接听"
+        number.isNotBlank() -> "$number 打来电话，请接听"
+        else -> "有人来电，请接听"
+    }
+
     /** 根据 Telecom 状态更新界面数据、触发来电播报，并确保通话界面已拉起。 */
     private fun render(call: Call, mode: Int) {
         val number = numberFrom(call)
@@ -186,11 +208,16 @@ class ElderInCallService : InCallService() {
         }
         uiState = CallUiState(mode, number, name, slot, startedAt)
 
-        // 振铃播报：本地 TTS，纯离线；只针对真实来电，绝不在去电拨号时念出号码。
+        // 振铃播报：本地 TTS，纯离线；界面先渲染，短暂延迟后再播报，避免号码首位被语音启动吞掉。
         if (mode == CallUiMode.INCOMING && !incomingAnnounced) {
             incomingAnnounced = true
-            val announce = if (name != null) "$name 打来电话，请接听" else "有人来电，请接听"
-            TtsManager.speakNow(applicationContext, announce)
+            val text = announceIncoming(name, number)
+            announceRunnable?.let(handler::removeCallbacks)
+            val announce = Runnable {
+                TtsManager.speakNow(applicationContext, text)
+            }
+            announceRunnable = announce
+            handler.postDelayed(announce, INCOMING_ANNOUNCE_DELAY_MILLIS)
         }
 
         val existing = activityRef?.get()
@@ -222,6 +249,9 @@ class ElderInCallService : InCallService() {
         uiState = CallUiState(CallUiMode.UNKNOWN)
         uiLaunchPending = false
         incomingAnnounced = false
+        announceRunnable?.let(handler::removeCallbacks)
+        announceRunnable = null
+        TtsManager.stopSpeaking()
         activityRef?.get()?.finish()
         activityRef = null
         CrashLogger.trace("通话结束，界面已关闭")

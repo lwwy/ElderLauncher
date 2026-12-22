@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置 → 通话界面预览 二级页：三个本地模拟来电场景，不触发真实 Telecom 通话。 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/settingsBg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="32dp">
+
+        <!-- 顶部标题栏 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="14dp">
+
+            <ImageButton
+                android:id="@+id/btnMockCallBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="-8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_back"
+                android:src="@drawable/ic_arrow_back" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/mock_call_title"
+                android:textColor="@color/settingsTextPrimary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMockCallAvatar"
+            style="@style/SetListButton"
+            android:text="@string/mock_call_with_avatar" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMockCallNoAvatar"
+            style="@style/SetListButton"
+            android:text="@string/mock_call_no_avatar" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMockCallUnknown"
+            style="@style/SetListButton"
+            android:text="@string/mock_call_unknown" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMockCallDialing"
+            style="@style/SetListButton"
+            android:text="@string/mock_call_dialing" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMockProximityNear"
+            style="@style/SetListButton"
+            android:text="@string/mock_proximity_near" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMockProximityFar"
+            style="@style/SetListButton"
+            android:text="@string/mock_proximity_far" />
+
+    </LinearLayout>
+</ScrollView>

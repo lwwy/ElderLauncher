@@ -98,16 +98,5 @@
                 android:text="@string/btn_reset_tone" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:paddingStart="20dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="20dp"
-            android:text="@string/low_tone_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
-
     </LinearLayout>
 </ScrollView>
