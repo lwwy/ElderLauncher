@@ -12,11 +12,16 @@ import com.example.elderlauncher.ui.IncomingCallActivity
 import java.lang.ref.WeakReference
 
 /**
- * 系统电话框架绑定的来电界面服务（Android Telecom InCallService）。
+ * 系统电话框架绑定的通话界面服务（Android Telecom InCallService）。
  *
- * 本应用被设为默认电话应用（ROLE_DIALER）后，系统在有来电时绑定本服务，
- * 通过 [onCallAdded] 把 [Call] 交过来；服务只负责把来电交给全屏适老化
- * [IncomingCallActivity]，并把接听 / 挂断动作转发回 [Call]。
+ * 本应用被设为默认电话应用（ROLE_DIALER）后，系统在**所有通话**（去电与来电）时
+ * 绑定本服务，并通过 [onCallAdded] / [Call.Callback.onStateChanged] 把状态交过来。
+ * 因为 Manifest 声明了 IN_CALL_SERVICE_UI=true，系统会把通话界面职责完全交给本应用，
+ * 因此本服务必须覆盖完整生命周期：
+ *  - 来电振铃（STATE_RINGING）：TTS 姓名播报 + 来电大卡片（上红挂断 / 下绿接听）；
+ *  - 去电拨号（STATE_DIALING / STATE_CONNECTING）：显示对方信息与大号红色「挂断」；
+ *  - 通话中（STATE_ACTIVE / STATE_HOLDING）：保持界面、显示时长与大号红色「挂断」；
+ *  - 结束（STATE_DISCONNECTED / onCallRemoved）：关闭界面并释放引用。
  *
  * 链路保持纯运营商电话：不接入任何音视频 SDK、不申请联网 / 摄像头 / 录音权限，
  * 通话音频由系统 Telecom 通道处理，本服务不接触媒体流。
@@ -27,9 +32,44 @@ class ElderInCallService : InCallService() {
         @Volatile
         private var current: Call? = null
 
-        /** 当前来电界面的弱引用：通话被远端挂断 / 断开时据此关闭界面。 */
+        /** 当前通话界面的弱引用：通话断开时据此关闭界面。 */
         @Volatile
         internal var activityRef: WeakReference<IncomingCallActivity>? = null
+
+        /** 最新界面状态：Activity 创建/重建时直接取这里，保证与 Telecom 状态同步。 */
+        @Volatile
+        private var uiState: CallUiState = CallUiState(CallUiMode.UNKNOWN)
+
+        /** 已发出启动 Activity 请求但尚未就绪时置 true，避免状态快速变化叠出多个界面。 */
+        @Volatile
+        private var uiLaunchPending = false
+
+        /** 当前这通来电是否已播报过，避免 RINGING 多次回调重复念姓名。 */
+        @Volatile
+        private var incomingAnnounced = false
+
+        /** 由 IncomingCallActivity.onCreate / onNewIntent 调用：标记界面已就绪并按最新状态渲染。 */
+        internal fun onUiReady(activity: IncomingCallActivity) {
+            uiLaunchPending = false
+            // 竞态防护：通话在 Activity 创建前就已结束，直接关闭，避免残留一张永不消失的卡片
+            if (current == null) {
+                activity.finish()
+                return
+            }
+            activityRef = WeakReference(activity)
+            postToUi(activity, uiState)
+        }
+
+        /** 保证界面渲染始终发生在主线程。 */
+        private fun postToUi(activity: IncomingCallActivity, state: CallUiState) {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                activity.renderCall(state)
+            } else {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    activity.renderCall(state)
+                }
+            }
+        }
 
         /** 接听当前来电（音频通话）。由来电大卡片的绿色按钮调用。 */
         fun answerCurrent() {
@@ -42,14 +82,14 @@ class ElderInCallService : InCallService() {
             }
         }
 
-        /** 挂断 / 拒接当前来电。由来电大卡片的红色按钮调用。 */
+        /** 挂断 / 拒接 / 取消拨号。由通话界面的红色按钮调用，三种场景统一走这里。 */
         fun rejectCurrent() {
             val call = current ?: return
             try {
                 call.disconnect()
-                CrashLogger.trace("来电已拒接")
+                CrashLogger.trace("已挂断通话")
             } catch (e: Exception) {
-                CrashLogger.trace("拒接失败：${e.javaClass.simpleName}: ${e.message}")
+                CrashLogger.trace("挂断失败：${e.javaClass.simpleName}: ${e.message}")
             }
             current = null
         }
@@ -57,38 +97,58 @@ class ElderInCallService : InCallService() {
 
     private val callCallback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
-            when (state) {
-                Call.STATE_RINGING -> presentIncoming(call)
-                Call.STATE_DISCONNECTED -> onCallEnded(call)
+            if (current !== call) return
+            val mode = CallUiMode.from(state)
+            when {
+                CallUiMode.isEnded(state) -> onCallEnded(call)
+                mode != null -> render(call, mode)
             }
         }
     }
 
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
+        // 多通来电并发时只接管第一路，避免第二路覆盖当前界面 / 造成按钮错乱
+        if (current != null && current !== call) return
         current = call
+        incomingAnnounced = false
         call.registerCallback(callCallback)
-        if (call.state == Call.STATE_RINGING) presentIncoming(call)
+        CallUiMode.from(call.state)?.let { render(call, it) }
     }
 
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
-        if (current === call) current = null
         call.unregisterCallback(callCallback)
+        if (current === call) onCallEnded(call)
     }
 
-    private fun presentIncoming(call: Call) {
+    /** 根据 Telecom 状态更新界面数据、触发来电播报，并确保通话界面已拉起。 */
+    private fun render(call: Call, mode: Int) {
         val number = numberFrom(call)
-        // 保留原始槽位（含空槽位 null）：头像按 contact_N.jpg 的原始槽位存储，
-        // 必须用原始槽位号去加载，不能用过滤空槽位后的列表下标（否则空槽位在前时头像错位）。
-        val slots = (0 until LocalContacts.COUNT).map { LocalContacts.get(this, it) }
-        val slot = CallContactMatcher.matchSlot(slots, number)
-        val name = slots.getOrNull(slot)?.name?.takeIf { it.isNotBlank() }
+        val (name, slot) = resolveContact(number)
+        val startedAt = when (mode) {
+            CallUiMode.ACTIVE -> if (uiState.startedAtMillis > 0L) uiState.startedAtMillis
+            else System.currentTimeMillis()
+            else -> 0L
+        }
+        uiState = CallUiState(mode, number, name, slot, startedAt)
 
-        // 振铃播报：本地 TTS，纯离线；匹配不到姓名时兜底「有人来电」。
-        val announce = if (name != null) "$name 打来电话，请接听" else "有人来电，请接听"
-        TtsManager.speakNow(applicationContext, announce)
+        // 振铃播报：本地 TTS，纯离线；只针对真实来电，绝不在去电拨号时念出号码。
+        if (mode == CallUiMode.INCOMING && !incomingAnnounced) {
+            incomingAnnounced = true
+            val announce = if (name != null) "$name 打来电话，请接听" else "有人来电，请接听"
+            TtsManager.speakNow(applicationContext, announce)
+        }
 
+        val existing = activityRef?.get()
+        if (existing != null && !existing.isFinishing && !existing.isDestroyed) {
+            postToUi(existing, uiState)
+            CrashLogger.trace("通话界面已更新：mode=$mode，号码：${TelecomHelper.maskNumber(number)}")
+            return
+        }
+        if (uiLaunchPending) return
+
+        uiLaunchPending = true
         val intent = Intent(this, IncomingCallActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(IncomingCallActivity.EXTRA_NUMBER, number)
@@ -97,21 +157,37 @@ class ElderInCallService : InCallService() {
         }
         try {
             startActivity(intent)
-            CrashLogger.trace("来电大卡片已拉起，号码：${TelecomHelper.maskNumber(number)}")
+            CrashLogger.trace("通话界面已拉起：mode=$mode，号码：${TelecomHelper.maskNumber(number)}")
         } catch (e: Exception) {
-            CrashLogger.trace("拉起来电界面失败：${e.javaClass.simpleName}: ${e.message}")
+            uiLaunchPending = false
+            CrashLogger.trace("拉起通话界面失败：${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
     private fun onCallEnded(call: Call) {
         if (current === call) current = null
+        uiState = CallUiState(CallUiMode.UNKNOWN)
+        uiLaunchPending = false
+        incomingAnnounced = false
         activityRef?.get()?.finish()
         activityRef = null
+        CrashLogger.trace("通话结束，界面已关闭")
+    }
+
+    /**
+     * 号码 → 本地常用联系人姓名与头像槽位。
+     * 保留原始槽位（含空槽位 null）：头像按 contact_N.jpg 的原始槽位存储，
+     * 必须用原始槽位号去加载，不能用过滤空槽位后的列表下标（否则空槽位在前时头像错位）。
+     */
+    private fun resolveContact(number: String): Pair<String?, Int> {
+        val slots = (0 until LocalContacts.COUNT).map { LocalContacts.get(this, it) }
+        val slot = CallContactMatcher.matchSlot(slots, number)
+        val name = slots.getOrNull(slot)?.name?.takeIf { it.isNotBlank() }
+        return name to slot
     }
 
     private fun numberFrom(call: Call): String {
         val handle = call.details?.handle ?: return ""
         return handle.schemeSpecificPart.ifBlank { handle.toString() }
     }
-
 }

@@ -47,6 +47,17 @@
             android:gravity="center"
             android:maxLines="1"
             android:ellipsize="middle" />
+
+        <!-- 通话状态：来电 / 正在拨打… / 通话中 00:12 -->
+        <TextView
+            android:id="@+id/tvCallState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textColor="@color/colorPrimary"
+            android:textSize="@dimen/textBody"
+            android:textStyle="bold"
+            android:gravity="center" />
     </LinearLayout>
 
     <!-- 上半屏：红色挂断 -->

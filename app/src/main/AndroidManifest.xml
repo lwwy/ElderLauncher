@@ -110,7 +110,8 @@
             </intent-filter>
         </service>
 
-        <!-- 全屏来电大卡片：锁屏 / 息屏可弹出，由 InCallService 拉起。 -->
+        <!-- 全屏适老化通话界面：接管来电 / 去电拨号中 / 通话中全部状态，锁屏 / 息屏可弹出，
+             由 InCallService 拉起；不对外导出，避免外部应用伪造通话界面。 -->
         <activity
             android:name="com.example.elderlauncher.ui.IncomingCallActivity"
             android:exported="false"

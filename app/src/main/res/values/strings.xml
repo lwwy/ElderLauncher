@@ -126,6 +126,10 @@
     <string name="call_action_reject">挂断</string>
     <string name="call_action_active">通话中</string>
     <string name="call_incoming_title">来电</string>
+    <string name="call_state_incoming">来电</string>
+    <string name="call_state_dialing">正在拨打…</string>
+    <string name="call_state_active">通话中</string>
+    <string name="caller_unknown_number">未知号码</string>
     <!-- 默认电话应用（ROLE_DIALER）引导 -->
     <string name="set_default_dialer">设为默认电话应用</string>
     <string name="set_default_dialer_tip">把「老人桌面」设为系统默认电话应用，来电时使用本应用的大卡片接听/挂断，并播报来电人姓名</string>
