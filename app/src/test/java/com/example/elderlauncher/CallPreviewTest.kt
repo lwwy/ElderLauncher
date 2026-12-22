@@ -213,6 +213,7 @@ class CallPreviewTest {
         }
         val activity = Robolectric.buildActivity(IncomingCallActivity::class.java, intent).setup().get()
         assertFalse("预览界面不得因服务无通话而 finish", activity.isFinishing)
+        assertEquals("未贴近传感器时来电预览整页不得变暗", 1f, activity.findViewById<View>(R.id.callRoot).alpha, 0.001f)
         assertNotNull(activity.findViewById<View>(R.id.tvCallerName))
         assertTrue("陌生来电姓名行必须隐藏", activity.findViewById<View>(R.id.tvCallerName).visibility == View.GONE)
         assertTrue("陌生来电头像占位图必须隐藏", activity.findViewById<View>(R.id.imgCallAvatar).visibility == View.GONE)
@@ -285,6 +286,7 @@ class CallPreviewTest {
         assertFalse("距离等于最大量程应为远离", activity.proximityIsNear(5f, 5f))
         assertTrue("零距离应为贴近", activity.proximityIsNear(0f, 5f))
         assertTrue("小于量程应为贴近", activity.proximityIsNear(2.5f, 5f))
+        assertFalse("量程无效时应按远离处理", activity.proximityIsNear(0f, 0f))
     }
 
     @Test
@@ -313,6 +315,7 @@ class CallPreviewTest {
                 putExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.DIALING)
             }
             val activity = Robolectric.buildActivity(IncomingCallActivity::class.java, intent).setup().get()
+            assertEquals("拨号中未贴近传感器时整页不得变暗", 1f, activity.findViewById<View>(R.id.callRoot).alpha, 0.001f)
             assertTrue("拨号中头像必须显示", activity.findViewById<View>(R.id.imgCallAvatar).visibility == View.VISIBLE)
             assertTrue("拨号中有头像时号码必须隐藏", activity.findViewById<View>(R.id.tvCallerNumber).visibility == View.GONE)
             assertNotNull("拨号中必须显示通话控制栏", activity.findViewById<View>(R.id.callControlBar))

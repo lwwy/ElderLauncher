@@ -83,19 +83,25 @@ class IncomingCallActivity : AppCompatActivity() {
     private var proximitySensor: Sensor? = null
     private var sensorManager: SensorManager? = null
     private var sensorRegistered = false
+    private var proximityFarConfirmed = false
 
     private val proximitySensorListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             val distance = event.values.firstOrNull() ?: return
             val maxRange = proximitySensor?.maximumRange ?: return
-            setMockProximityNear(proximityIsNear(distance, maxRange))
+            val far = !proximityIsNear(distance, maxRange)
+            // 启动后先忽略一次贴近事件，直到收到远离读数，避免传感器初始上报把预览误判成贴近。
+            if (far) proximityFarConfirmed = true
+            if (!proximityFarConfirmed) return
+            setMockProximityNear(!far)
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
     }
 
     /** 二进制接近传感器远离时上报最大量程，只有小于量程才判为贴近；避免把远离误判成贴近。 */
-    internal fun proximityIsNear(distance: Float, maxRange: Float): Boolean = distance < maxRange
+    internal fun proximityIsNear(distance: Float, maxRange: Float): Boolean =
+        maxRange > 0f && distance < maxRange
 
     private lateinit var callRoot: View
     private lateinit var tvName: TextView
@@ -124,6 +130,7 @@ class IncomingCallActivity : AppCompatActivity() {
         mockMode = intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)
 
         callRoot = findViewById(R.id.callRoot)
+        callRoot.alpha = 1f
         tvName = findViewById(R.id.tvCallerName)
         tvNumber = findViewById(R.id.tvCallerNumber)
         tvCallState = findViewById(R.id.tvCallState)
@@ -367,6 +374,7 @@ class IncomingCallActivity : AppCompatActivity() {
 
     private fun registerProximitySensor() {
         if (!mockMode || sensorRegistered) return
+        proximityFarConfirmed = false
         sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
         proximitySensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
         if (proximitySensor == null) return
