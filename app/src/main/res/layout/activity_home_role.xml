@@ -63,7 +63,7 @@
             android:textColor="@color/settingsTextSecondary"
             android:textSize="13sp" />
 
-        <!-- 设为默认桌面 -->
+        <!-- 设为默认桌面 / 恢复系统桌面：两个高频操作相邻排列 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDefault"
             style="@style/SetListButton"
@@ -78,22 +78,6 @@
             android:textColor="@color/settingsTextSecondary"
             android:textSize="13sp" />
 
-        <!-- 设为默认电话应用 -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDefaultDialer"
-            style="@style/SetListButton"
-            android:text="@string/set_default_dialer" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp"
-            android:text="@string/set_default_dialer_tip"
-            android:textColor="@color/settingsTextSecondary"
-            android:textSize="13sp" />
-
-        <!-- 恢复系统桌面 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRestoreHome"
             style="@style/SetListButton"
@@ -105,6 +89,18 @@
             android:paddingEnd="20dp"
             android:text="@string/restore_system_home_tip"
             android:textColor="@color/settingsTextSecondary"
+            android:textSize="13sp" />
+
+        <!-- 页面底部固定提示：默认电话应用改在系统设置里手动完成 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:lineSpacingExtra="6dp"
+            android:text="@string/set_dialer_hint"
+            android:textColor="@color/settingsTextHint"
             android:textSize="13sp" />
 
     </LinearLayout>

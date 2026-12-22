@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 全屏适老化来电大卡片：顶部联系人信息，上半屏红色挂断，下半屏绿色接听。
-     沿用旧版上下两半屏大按钮布局，颜色高对比、不跟随壁纸变色。 -->
+<!-- 全屏适老化通话界面：
+     来电 = 上半屏红色「挂断」、下半屏绿色「接听」两半卡片，上半部大字体联系人名字；
+     去电拨号中 / 通话中 = 信息区 + 底部正常大小的「免提切换 + 挂断」按钮栏
+     （通话结束由子女侧主动挂断，老人只需操作来电接听与桌面一键拨打）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,7 +10,7 @@
     android:background="@color/colorBackground"
     android:keepScreenOn="true">
 
-    <!-- 联系人信息区：头像 + 姓名 + 号码（匹配不到姓名时显示「有人来电」） -->
+    <!-- 联系人信息区：大字体姓名 + 号码 + 状态（匹配不到姓名时显示「有人来电」） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -17,21 +19,12 @@
         android:gravity="center"
         android:padding="24dp">
 
-        <ImageView
-            android:id="@+id/imgCallerAvatar"
-            android:layout_width="150dp"
-            android:layout_height="150dp"
-            android:scaleType="centerCrop"
-            android:background="@color/colorSurfaceVariant"
-            android:contentDescription="@string/call_incoming_title" />
-
         <TextView
             android:id="@+id/tvCallerName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
             android:textColor="@color/colorOnBackground"
-            android:textSize="@dimen/textTitle"
+            android:textSize="@dimen/textCallerName"
             android:textStyle="bold"
             android:gravity="center"
             android:maxLines="2"
@@ -41,9 +34,9 @@
             android:id="@+id/tvCallerNumber"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
             android:textColor="@color/colorOnSurfaceVariant"
-            android:textSize="@dimen/textBody"
+            android:textSize="@dimen/textSection"
             android:gravity="center"
             android:maxLines="1"
             android:ellipsize="middle" />
@@ -53,14 +46,14 @@
             android:id="@+id/tvCallState"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:textColor="@color/colorPrimary"
             android:textSize="@dimen/textBody"
             android:textStyle="bold"
             android:gravity="center" />
     </LinearLayout>
 
-    <!-- 上半屏：红色挂断 -->
+    <!-- 上半屏：红色挂断（来电时显示） -->
     <FrameLayout
         android:id="@+id/btnReject"
         android:layout_width="match_parent"
@@ -81,7 +74,7 @@
             android:textStyle="bold" />
     </FrameLayout>
 
-    <!-- 下半屏：绿色接听 -->
+    <!-- 下半屏：绿色接听（来电时显示） -->
     <FrameLayout
         android:id="@+id/btnAnswer"
         android:layout_width="match_parent"
@@ -101,4 +94,43 @@
             android:textSize="@dimen/textHeadline"
             android:textStyle="bold" />
     </FrameLayout>
+
+    <!-- 去电拨号中 / 通话中的操作栏：免提听筒切换 + 正常大小挂断按钮 -->
+    <LinearLayout
+        android:id="@+id/callControlBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAudioRoute"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:backgroundTint="@color/colorSurfaceVariant"
+            android:text="@string/call_audio_speaker_off"
+            android:textColor="@color/colorOnSurface"
+            android:textSize="@dimen/textLabel"
+            android:textAllCaps="false"
+            android:maxLines="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHangup"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="@color/callRejectRed"
+            android:text="@string/call_action_reject"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/textLabel"
+            android:textAllCaps="false"
+            android:maxLines="1" />
+    </LinearLayout>
 </LinearLayout>

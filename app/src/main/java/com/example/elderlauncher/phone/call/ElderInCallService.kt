@@ -2,6 +2,7 @@ package com.example.elderlauncher.phone.call
 
 import android.content.Intent
 import android.telecom.Call
+import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
 import com.example.elderlauncher.core.CrashLogger
@@ -19,8 +20,8 @@ import java.lang.ref.WeakReference
  * 因为 Manifest 声明了 IN_CALL_SERVICE_UI=true，系统会把通话界面职责完全交给本应用，
  * 因此本服务必须覆盖完整生命周期：
  *  - 来电振铃（STATE_RINGING）：TTS 姓名播报 + 来电大卡片（上红挂断 / 下绿接听）；
- *  - 去电拨号（STATE_DIALING / STATE_CONNECTING）：显示对方信息与大号红色「挂断」；
- *  - 通话中（STATE_ACTIVE / STATE_HOLDING）：保持界面、显示时长与大号红色「挂断」；
+ *  - 去电拨号（STATE_DIALING / STATE_CONNECTING）：显示对方信息 + 免提切换与挂断按钮栏；
+ *  - 通话中（STATE_ACTIVE / STATE_HOLDING）：保持界面、显示时长 + 免提切换与挂断按钮栏；
  *  - 结束（STATE_DISCONNECTED / onCallRemoved）：关闭界面并释放引用。
  *
  * 链路保持纯运营商电话：不接入任何音视频 SDK、不申请联网 / 摄像头 / 录音权限，
@@ -31,6 +32,14 @@ class ElderInCallService : InCallService() {
     companion object {
         @Volatile
         private var current: Call? = null
+
+        /** 服务实例引用：免提切换需要调用实例方法 setAudioRoute。 */
+        @Volatile
+        private var instance: ElderInCallService? = null
+
+        /** 当前是否免提输出；由 onCallAudioStateChanged 同步，界面据此显示按钮文案。 */
+        @Volatile
+        internal var speakerOn: Boolean = false
 
         /** 当前通话界面的弱引用：通话断开时据此关闭界面。 */
         @Volatile
@@ -47,6 +56,32 @@ class ElderInCallService : InCallService() {
         /** 当前这通来电是否已播报过，避免 RINGING 多次回调重复念姓名。 */
         @Volatile
         private var incomingAnnounced = false
+
+        /**
+         * 免提 / 听筒切换：去电与通话中的按钮栏调用。
+         * 走 InCallService.setAudioRoute（API 23+，无需任何权限）；
+         * 服务未绑定、设备不支持听筒路由（如无通话能力的平板）等异常时返回 null，
+         * 界面保持原文案，不静默失败。
+         *
+         * @return 切换后的免提状态；切换失败返回 null。
+         */
+        internal fun toggleSpeakerRoute(): Boolean? {
+            val svc = instance ?: return null
+            return try {
+                val target =
+                    if (speakerOn) CallAudioState.ROUTE_EARPIECE else CallAudioState.ROUTE_SPEAKER
+                svc.setAudioRoute(target)
+                CrashLogger.trace(
+                    "切换通话音频路由：${if (target == CallAudioState.ROUTE_SPEAKER) "免提" else "听筒"}"
+                )
+                target == CallAudioState.ROUTE_SPEAKER
+            } catch (e: Exception) {
+                CrashLogger.trace(
+                    "切换音频路由失败：${e.javaClass.simpleName}: ${e.message}"
+                )
+                null
+            }
+        }
 
         /** 由 IncomingCallActivity.onCreate / onNewIntent 调用：标记界面已就绪并按最新状态渲染。 */
         internal fun onUiReady(activity: IncomingCallActivity) {
@@ -93,6 +128,24 @@ class ElderInCallService : InCallService() {
             }
             current = null
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        CrashLogger.trace("InCallService 已绑定：通话界面接管生效")
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    /** 音频路由变化（含免提切换生效 / 系统自行切换）时同步界面按钮文案。 */
+    override fun onCallAudioStateChanged(audioState: CallAudioState?) {
+        super.onCallAudioStateChanged(audioState)
+        speakerOn = audioState?.route == CallAudioState.ROUTE_SPEAKER
+        activityRef?.get()?.let { postToUi(it, uiState) }
     }
 
     private val callCallback = object : Call.Callback() {

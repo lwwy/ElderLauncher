@@ -65,8 +65,35 @@ class CallUiStateTest {
         for (mode in listOf("CallUiMode.INCOMING", "CallUiMode.DIALING", "CallUiMode.ACTIVE")) {
             assertTrue("界面必须处理 $mode", activity.contains(mode))
         }
-        assertTrue("去电/通话中必须隐藏接听按钮并放大红色挂断", activity.contains("showFullHangup"))
-        assertTrue("挂断按钮必须始终可点", activity.contains("btnReject.setOnClickListener"))
+        assertTrue("来电必须保留上下两半卡片（上挂断/下接听）", activity.contains("showBigButtons"))
+        assertTrue("去电/通话中必须切换到正常大小按钮栏", activity.contains("showControlBar"))
+        assertTrue("来电接听按钮必须始终可点", activity.contains("btnAnswer.setOnClickListener"))
+        assertTrue("挂断必须始终可点（大卡片与按钮栏双入口）",
+            activity.contains("btnReject.setOnClickListener") && activity.contains("btnHangup.setOnClickListener"))
+        assertTrue("必须支持免提/听筒切换渲染", activity.contains("renderAudioRoute"))
         assertTrue("通话中必须显示计时", activity.contains("formatElapsed"))
+    }
+
+    @Test
+    fun inCallService_supportsAudioRouteToggle() {
+        val service = File("src/main/java/com/example/elderlauncher/phone/call/ElderInCallService.kt").readText()
+        assertTrue("服务必须实现免提/听筒切换", service.contains("toggleSpeakerRoute"))
+        assertTrue("切换必须走 InCallService.setAudioRoute", service.contains("setAudioRoute"))
+        assertTrue("必须监听音频路由变化同步界面", service.contains("onCallAudioStateChanged"))
+        assertTrue("免提状态必须暴露给界面", service.contains("speakerOn"))
+    }
+
+    @Test
+    fun settings_defaultDialerEntryRemovedWithManualHint() {
+        val layout = File("src/main/res/layout/activity_home_role.xml").readText()
+        assertFalse("设置页不得再有「设为默认电话应用」按钮", layout.contains("btnDefaultDialer"))
+        assertTrue("页面底部必须保留手动设置提示语", layout.contains("set_dialer_hint"))
+        assertTrue("两个桌面按钮必须相邻", layout.indexOf("btnDefault") < layout.indexOf("btnRestoreHome"))
+
+        val strings = File("src/main/res/values/strings.xml").readText()
+        for (removed in listOf("set_default_dialer\"", "dialer_already", "set_default_dialer_guide", "dialer_request_failed")) {
+            assertFalse("入口相关文案应已删除：$removed", strings.contains(removed))
+        }
+        assertTrue("必须新增提示语", strings.contains("set_dialer_hint"))
     }
 }
