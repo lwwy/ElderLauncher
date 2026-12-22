@@ -21,12 +21,13 @@ import org.robolectric.shadows.ShadowToast
 /**
  * 「设为默认电话应用」入口的回归测试。
  *
- * 守护的不变量（与默认桌面 DefaultHomeSetupTest 同源）：
+ * 守护的不变量（对齐 1.5 之前验证可用的标准路径）：
  *  1. 已是默认电话应用时不启动任何入口，只提示；
- *  2. 点击直接打开系统「默认应用」设置页（含电话应用条目）——绝不再走会被 ROM
- *     静默拦截的 RoleManager.createRequestRoleIntent，避免「点击没反应」；
- *  3. 启动设置页后给出可操作的 Toast 引导；
- *  4. 默认应用页打不开时兜底应用详情页；全都不可用也明确提示，绝不静默失败。
+ *  2. 首选 RoleManager.createRequestRoleIntent(ROLE_DIALER) 弹系统角色申请框，
+ *     兼容原生 Android 与多数品牌 ROM；
+ *  3. 启动入口后给出可操作的 Toast 引导；
+ *  4. 角色申请不可用时顺延系统默认应用设置页，再兜底应用详情页；
+ *  5. 全都不可用也明确提示，绝不静默失败。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -53,13 +54,15 @@ class DefaultDialerSetupTest {
         return out
     }
 
+    private fun roleIntent(): Intent = Intent("android.app.role.action.REQUEST_ROLE")
+
     @Test
     fun alreadyDefaultOnlyShowsHintAndStartsNothing() {
         val a = activity()
         drainIntents(a)
         ShadowToast.reset()
 
-        val used = a.requestDefaultDialer(isDialer = true)
+        val used = a.requestDefaultDialer(isDialer = true, roleIntent = roleIntent())
 
         assertNull("已是默认电话应用时不应启动任何入口", used)
         assertTrue("已是默认电话应用时不应启动 Activity", drainIntents(a).isEmpty())
@@ -70,18 +73,16 @@ class DefaultDialerSetupTest {
     }
 
     @Test
-    fun firstClickOpensDefaultAppsSettingsAndGuidesUser() {
+    fun firstClickUsesRoleManagerRequestAndGuidesUser() {
         val a = activity()
         drainIntents(a)
         ShadowToast.reset()
 
-        val used = a.requestDefaultDialer(isDialer = false)
+        val role = roleIntent()
+        val used = a.requestDefaultDialer(isDialer = false, roleIntent = role)
 
-        assertEquals("点击应直接打开系统默认应用设置页", "default_apps", used)
-        assertTrue(
-            "应启动 ACTION_MANAGE_DEFAULT_APPS_SETTINGS",
-            drainIntents(a).any { it.action == Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS }
-        )
+        assertEquals("首选应发起 ROLE_DIALER 角色申请", "role", used)
+        assertEquals(role, drainIntents(a).single())
         assertEquals(
             "启动后必须给出可操作的引导提示",
             app.getString(R.string.set_default_dialer_guide),
@@ -90,31 +91,58 @@ class DefaultDialerSetupTest {
     }
 
     @Test
-    fun neverUsesRoleManagerRequestIntent() {
+    fun roleUnavailableFallsBackToDefaultAppsSettings() {
         val a = activity()
         drainIntents(a)
-        val launched = mutableListOf<Intent>()
-        a.requestDefaultDialer(isDialer = false, launch = { launched.add(it) })
+        ShadowToast.reset()
 
+        val used = a.requestDefaultDialer(isDialer = false, roleIntent = null)
+
+        assertEquals("角色申请不可用应打开系统默认应用设置页", "default_apps", used)
         assertTrue(
-            "绝不能启动会被 ROM 静默拦截的 RoleManager 角色申请",
-            launched.none { it.action == "android.app.role.action.REQUEST_ROLE" }
+            "应启动 ACTION_MANAGE_DEFAULT_APPS_SETTINGS",
+            drainIntents(a).any { it.action == Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS }
         )
-        assertEquals(1, launched.size)
-        assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, launched.first().action)
+        assertEquals(
+            app.getString(R.string.set_default_dialer_guide),
+            ShadowToast.getTextOfLatestToast()
+        )
     }
 
     @Test
-    fun defaultAppsFailureFallsBackToAppDetails() {
+    fun roleLaunchFailureFallsBackToDefaultAppsSettings() {
         val a = activity()
         drainIntents(a)
         ShadowToast.reset()
 
         val used = a.requestDefaultDialer(
             isDialer = false,
+            roleIntent = roleIntent()
+        ) { intent ->
+            if (intent.action == "android.app.role.action.REQUEST_ROLE") {
+                throw android.content.ActivityNotFoundException("role blocked by rom")
+            }
+            a.startActivity(intent)
+        }
+
+        assertEquals("角色申请被 ROM 拦截应顺延默认应用设置页", "default_apps", used)
+        assertTrue(
+            "兜底应启动 ACTION_MANAGE_DEFAULT_APPS_SETTINGS",
+            drainIntents(a).any { it.action == Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS }
+        )
+    }
+
+    @Test
+    fun allSettingsEntriesFailFallsBackToAppDetails() {
+        val a = activity()
+        drainIntents(a)
+        ShadowToast.reset()
+
+        val used = a.requestDefaultDialer(
+            isDialer = false,
+            roleIntent = null,
             defaultAppsAction = "test.action.UNRESOLVABLE"
         ) { intent ->
-            // 模拟默认应用页启动失败：只有应用详情页能启动
             if (intent.action == "test.action.UNRESOLVABLE") {
                 throw android.content.ActivityNotFoundException("no activity")
             }
@@ -134,7 +162,11 @@ class DefaultDialerSetupTest {
         drainIntents(a)
         ShadowToast.reset()
 
-        val used = a.requestDefaultDialer(isDialer = false, defaultAppsAction = "test.action.X") {
+        val used = a.requestDefaultDialer(
+            isDialer = false,
+            roleIntent = null,
+            defaultAppsAction = "test.action.X"
+        ) {
             throw android.content.ActivityNotFoundException("no activity")
         }
 

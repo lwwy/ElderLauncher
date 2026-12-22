@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import java.io.File
 import androidx.test.core.app.ApplicationProvider
 import com.example.elderlauncher.core.Diagnostics
 import com.example.elderlauncher.core.HomeRole
@@ -28,7 +29,8 @@ import org.robolectric.annotation.Config
  * 守护的不变量：
  *  P1-1 默认桌面判定为「ROLE_HOME 持有 或 HOME 解析到自身」任一成立，纯放宽不倒退；
  *       返回键拦截仍只走解析口径（1B，功能行为不变）；诊断日志补两条原始口径。
- *  P1-2 / P1-4：默认电话角色下 DIAL 入口解析到本应用；ACTION_CALL 仍不注册回本应用。
+ *  P1-2 / P1-4：默认电话角色下 DIAL 入口解析到本应用；ACTION_CALL 声明回本应用时
+ *       必须经 TelecomHelper 转发到外部拨号器，禁止自递归 / 号码丢失。
  *  P1-3 电池优化：现恢复历史版本的省电策略直达入口（带包名的 REQUEST_ action，
  *       v1.2.6 曾误改为不带包名的全局列表页），保留真状态判断、日志埋点、
  *       电池专属文案与失败兜底；Manifest 仍不声明 REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
@@ -211,7 +213,7 @@ class P1FixesTest {
     // ------------------------------------------------ P1-4 默认电话角色下的 tel: 入口
 
     @Test
-    fun manifest_telDialResolvesToDefaultDialer_actionCallDoesNotResolveBackToSelf() {
+    fun manifest_telDialResolvesToDefaultDialer_actionCallForwardsToExternalDialer() {
         val pm = app.packageManager
 
         val dial = pm.resolveActivity(
@@ -224,13 +226,27 @@ class P1FixesTest {
             dial?.activityInfo?.packageName
         )
 
+        // 1.5 之前候选资格需声明 ACTION_CALL + tel:；允许解析回本应用，
+        // 但 HomeActivity.handleDialIntent 与 TelecomHelper.placeCall 必须做转发防护。
         val call = pm.resolveActivity(
             Intent(Intent.ACTION_CALL, Uri.parse("tel:10086")),
             PackageManager.MATCH_DEFAULT_ONLY
         )
-        assertFalse(
-            "ACTION_CALL + tel 不得解析回本应用（否则外部号码丢失、兜底绕回自己）",
-            call?.activityInfo?.packageName == app.packageName
+        assertEquals(
+            "ACTION_CALL + tel 应解析到本应用以兼容国产 ROM 候选筛选",
+            app.packageName,
+            call?.activityInfo?.packageName
+        )
+
+        val homeSource = File("src/main/java/com/example/elderlauncher/ui/HomeActivity.kt").readText()
+        val helperSource = File("src/main/java/com/example/elderlauncher/phone/TelecomHelper.kt").readText()
+        assertTrue(
+            "ACTION_CALL 落回 HomeActivity 必须转交外部拨号器，不得直接 call() 自递归",
+            homeSource.contains("TelecomHelper.forwardIncomingCallIntent")
+        )
+        assertTrue(
+            "placeCall 必须显式排除自身包，避免 ACTION_CALL 解析回本应用",
+            helperSource.contains("externalCallHandler(context, intent)?.let(intent::setPackage)")
         )
     }
 

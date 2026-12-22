@@ -70,9 +70,26 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- 作为默认电话应用时接收系统 DIAL 号码；号码转交现有拨号链路处理。 -->
+            <!-- 默认电话应用候选资格（对齐 1.5 之前验证可用的声明 + 官方示例）：
+                 1) ACTION_DIAL + tel: —— AOSP RoleManager ROLE_DIALER 的核心判定条件；
+                 2) ACTION_DIAL 无 data —— 官方示例中的另一条，部分 ROM 按不带 data 的 DIAL 查询候选；
+                 3) ACTION_CALL + tel: —— 1.5 之前 DialerActivity 的声明，部分国产 ROM 据此识别
+                    拨号器；为防止外部 ACTION_CALL 解析回本应用后号码丢失 / 自递归，
+                    HomeActivity 与 TelecomHelper 均做了「转发到外部拨号器」处理。
+                 不恢复 1.5 之前的 ElderConnectionService / 自建 PhoneAccount（哑账号无蜂窝能力，
+                 曾导致「显示拨号中但永远打不通」）；来电界面由下面标准 InCallService 提供，
+                 去电走系统 SIM 通道。 -->
             <intent-filter>
                 <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.CALL" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="tel" />
             </intent-filter>

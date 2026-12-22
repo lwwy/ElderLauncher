@@ -1,8 +1,10 @@
 package com.example.elderlauncher.ui.settings
 
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -138,23 +140,25 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
     internal fun holdsDialerRole(ctx: Context): Boolean = DialerRole.holdsDialerRole(ctx)
 
     /**
-     * 「设为默认电话应用」主流程。
+     * 「设为默认电话应用」主流程：对齐 1.5 之前（1.0.x）验证可用的标准路径。
      *
-     * 历史：v1.5.0 曾改成优先 RoleManager.createRequestRoleIntent(ROLE_DIALER)，
-     * 但它与默认桌面 v1.2.3 的 bug 同源——在 HyperOS 等国产 ROM 上被静默拦截：
-     * resolveActivity 能通过、startActivity 不抛异常，但就是不弹确认框。由于「取首个
-     * 能启动的入口就返回」的策略会永远停在它上面，后面真正能用的系统设置页一次都
-     * 轮不到，表现为「点击设为默认电话应用没反应」。更早的 0d2a93b 版本直接跳系统
-     * 默认应用设置页是 work 正常的，这里回到该稳定路径。
+     * 历史：
+     *  - 1.5 之前（82349bd）走 RoleManager.createRequestRoleIntent(ROLE_DIALER) 弹系统
+     *    角色申请框，原生 Android 与各品牌 ROM 通用；manifest 补齐 ACTION_DIAL 两条 filter
+     *    作为 ROLE_DIALER 候选资格（未恢复当年的 ACTION_CALL，避免自解析回归）。
+     *  - v1.5.3 因 HyperOS 上角色申请被静默拦截，去掉该入口改成直接跳默认应用设置页；
+     *    但国产 ROM 的「默认应用 → 电话应用」列表筛选口径更严，manifest 候选资格不足时
+     *    该列表里根本不会出现「老人桌面」，于是表现为「列表里没有选项」。
      *
-     * 现在每次点击都直接打开系统「默认应用」设置页（该页有「电话应用」条目，可勾选），
-     * 并给出可操作的 Toast 引导；打不开时顺延到应用详情页；全都不可用也明确提示手动
-     * 路径，绝不静默失败。显式传入 intent/action 便于单元测试驱动各分支。
+     * 现在按官方标准恢复多机型通用路径：首选 RoleManager 角色申请（API 29+），
+     * 无论成功与否都给出 Toast 引导；不可用时顺延系统「默认应用」设置页、再兜底应用详情页；
+     * 全都不可用也明确提示手动路径，绝不静默失败。显式传入参数便于单元测试驱动各分支。
      *
-     * @return 实际启动的分支 key（default_apps / app_details）；已持有或全部失败返回 null。
+     * @return 实际启动的分支 key（role / default_apps / app_details）；已持有或全部失败返回 null。
      */
     internal fun requestDefaultDialer(
         isDialer: Boolean = holdsDialerRole(activity),
+        roleIntent: Intent? = createDialerRoleIntent(),
         defaultAppsAction: String = Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
         launch: (Intent) -> Unit = { activity.startActivity(it) }
     ): String? {
@@ -164,7 +168,21 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
             return null
         }
 
-        // 首选：系统「默认应用」设置页（含「电话应用」条目，可勾选）。历史验证有效。
+        // 首选：官方标准 RoleManager 角色申请（原生 Android / 多数 ROM 直接弹确认框）。
+        if (roleIntent != null) {
+            try {
+                launch(roleIntent)
+                Toast.makeText(activity, R.string.set_default_dialer_guide, Toast.LENGTH_LONG).show()
+                CrashLogger.trace("默认电话应用：已发起 ROLE_DIALER 角色申请")
+                return "role"
+            } catch (e: Exception) {
+                CrashLogger.trace(
+                    "默认电话应用：角色申请启动失败 ${e.javaClass.simpleName}: ${e.message}"
+                )
+            }
+        }
+
+        // 兜底 1：系统「默认应用」设置页（含「电话应用」条目，供角色申请被 ROM 拦截时手动勾选）
         try {
             launch(Intent(defaultAppsAction))
             Toast.makeText(activity, R.string.set_default_dialer_guide, Toast.LENGTH_LONG).show()
@@ -176,7 +194,7 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
             )
         }
 
-        // 兜底：本应用详情页，至少让用户看到界面并知道去哪设置
+        // 兜底 2：本应用详情页，至少让用户看到界面并知道去哪设置
         try {
             launch(
                 Intent(
@@ -190,6 +208,21 @@ internal class HomeRoleSection(private val activity: AppCompatActivity) {
             Toast.makeText(activity, R.string.dialer_request_failed, Toast.LENGTH_LONG).show()
             CrashLogger.trace("默认电话应用：所有入口均不可用，已提示手动设置路径")
             return null
+        }
+    }
+
+    /** API 29+ 构造 ROLE_DIALER 角色申请 intent；不可用 / 异常时返回 null 触发兜底。 */
+    internal fun createDialerRoleIntent(): Intent? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return try {
+            val rm = activity.getSystemService(RoleManager::class.java) ?: return null
+            if (!rm.isRoleAvailable(RoleManager.ROLE_DIALER)) return null
+            rm.createRequestRoleIntent(RoleManager.ROLE_DIALER)
+        } catch (e: Exception) {
+            CrashLogger.trace(
+                "默认电话应用：角色接口不可用 ${e.javaClass.simpleName}: ${e.message}"
+            )
+            null
         }
     }
 }

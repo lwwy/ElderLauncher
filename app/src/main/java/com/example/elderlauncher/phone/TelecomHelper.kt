@@ -27,6 +27,9 @@ object TelecomHelper {
 
     const val EXTRA_FALLBACK_DIAL = "extra_fallback_dial"
 
+    /** 标记 ACTION_CALL 已由本应用转发过一次，防止无外部拨号器时无限自递归 */
+    const val EXTRA_FORWARDED_CALL = "extra_forwarded_call"
+
     /**
      * 日志脱敏：只保留号码末 4 位（例如 13800138000 → ****8000）。
      * 先滤掉 +、-、空格等分隔符再取末 4 位，保证带格式存储的号码也不会被完整带出；
@@ -39,24 +42,65 @@ object TelecomHelper {
 
     private fun telUri(number: String): Uri = Uri.fromParts("tel", number, null)
 
-    /** 已授予 CALL_PHONE 时直接拨出；任何失败都降级到 [dial]，绝不静默失败 */
+    /**
+     * 已授予 CALL_PHONE 时直接拨出；任何失败都降级到 [dial]，绝不静默失败。
+     *
+     * 本应用为默认电话候选声明了 ACTION_CALL + tel:，因此发出的 ACTION_CALL 必须
+     * 显式排除自身包，否则系统会把它解析回本应用（号码丢失 / 自递归，见 P1FixesTest）。
+     * 若设备上没有第二个拨号器（external 为 null），则不设包，交给系统默认路由。
+     */
     fun placeCall(context: Context, number: String) {
         if (number.isBlank()) return
         try {
-            context.startActivity(
-                Intent(Intent.ACTION_CALL, telUri(number)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtras(Bundle().apply {
-                        // 官方免提参数，交给系统在通话建立时自动开免提
-                        putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
-                    })
-                }
-            )
+            val intent = Intent(Intent.ACTION_CALL, telUri(number)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtras(Bundle().apply {
+                    // 官方免提参数，交给系统在通话建立时自动开免提
+                    putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
+                })
+            }
+            externalCallHandler(context, intent)?.let(intent::setPackage)
+            context.startActivity(intent)
             CrashLogger.trace("ACTION_CALL 直拨发起，拨打号码：${maskNumber(number)}")
         } catch (e: Exception) {
             CrashLogger.trace(
                 CrashLogger.redactPhoneNumbers(
                     "ACTION_CALL 不可用，降级 ACTION_DIAL：${e.javaClass.name}: ${e.message}"
+                )
+            )
+            dial(context, number)
+        }
+    }
+
+    /**
+     * 处理外部 ACTION_CALL + tel: 解析回本应用的情况：转交系统外部拨号器真实拨出，
+     * 而不是再次启动本应用造成自递归；无外部拨号器时明确提示，绝不静默失败。
+     */
+    fun forwardIncomingCallIntent(context: Context, intent: Intent) {
+        val number = intent.data?.schemeSpecificPart?.takeIf { it.isNotBlank() }
+        if (number.isNullOrBlank()) return
+        val external = externalCallHandler(context, Intent(Intent.ACTION_CALL, telUri(number)))
+        if (external == null) {
+            try {
+                Toast.makeText(context, R.string.call_no_dialer, Toast.LENGTH_LONG).show()
+            } catch (_: Throwable) {
+            }
+            CrashLogger.trace("外部 ACTION_CALL 落回本应用，但无其他拨号器可用，已提示")
+            return
+        }
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_CALL, telUri(number)).apply {
+                    setPackage(external)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    putExtra(EXTRA_FORWARDED_CALL, true)
+                }
+            )
+            CrashLogger.trace("外部 ACTION_CALL 已转交外部拨号器，号码：${maskNumber(number)}")
+        } catch (e: Exception) {
+            CrashLogger.trace(
+                CrashLogger.redactPhoneNumbers(
+                    "外部 ACTION_CALL 转交失败：${e.javaClass.name}: ${e.message}"
                 )
             )
             dial(context, number)
@@ -103,4 +147,8 @@ object TelecomHelper {
             .queryIntentActivities(intent, 0)
             .firstOrNull { it.activityInfo.packageName != context.packageName }
     }
+
+    /** 查找能处理 ACTION_CALL 的外部拨号器包名（排除自身，避免自解析） */
+    private fun externalCallHandler(context: Context, intent: Intent): String? =
+        externalDialer(context, intent)?.activityInfo?.packageName
 }

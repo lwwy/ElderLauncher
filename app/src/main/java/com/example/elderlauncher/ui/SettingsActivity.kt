@@ -75,9 +75,10 @@ class SettingsActivity : AppCompatActivity() {
 
     internal fun requestDefaultDialer(
         isDialer: Boolean = homeRole.holdsDialerRole(this),
+        roleIntent: android.content.Intent? = homeRole.createDialerRoleIntent(),
         defaultAppsAction: String = android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
         launch: (android.content.Intent) -> Unit = { startActivity(it) }
-    ): String? = homeRole.requestDefaultDialer(isDialer, defaultAppsAction, launch)
+    ): String? = homeRole.requestDefaultDialer(isDialer, roleIntent, defaultAppsAction, launch)
 
     internal fun requestIgnoreBattery(
         alreadyIgnoring: Boolean = isIgnoringBatteryOptimizations(),

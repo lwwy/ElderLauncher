@@ -87,4 +87,28 @@ class DialerServiceManifestTest {
         )
         assertFalse("来电界面 Activity 不得对外导出", info.exported)
     }
+
+    @Test
+    fun dialIntentFilters_coverDefaultDialerRoleQualification() {
+        val manifestText = File("src/main/AndroidManifest.xml").readText()
+        val homeBlock = manifestText.substringAfter("android:name=\"com.example.elderlauncher.ui.HomeActivity\"")
+            .substringBefore("<!-- Telecom 来电界面服务")
+
+        assertTrue(
+            "必须声明 ACTION_DIAL + DEFAULT + tel:，这是 ROLE_DIALER 的核心资格条件",
+            Regex("""<action\s+android:name="android\.intent\.action\.DIAL"\s*/>.*?<data\s+android:scheme="tel"\s*/>""", RegexOption.DOT_MATCHES_ALL)
+                .containsMatchIn(homeBlock)
+        )
+        assertEquals(
+            "必须声明两条 ACTION_DIAL filter（带 tel: 与不带 data），对齐官方示例",
+            2,
+            Regex("""<action\s+android:name="android\.intent\.action\.DIAL"\s*/>""")
+                .findAll(homeBlock).count()
+        )
+        assertTrue(
+            "必须声明 ACTION_CALL + DEFAULT + tel:，兼容国产 ROM 的拨号器候选筛选（自递归由转发防护兜底）",
+            Regex("""<action\s+android:name="android\.intent\.action\.CALL"\s*/>.*?<data\s+android:scheme="tel"\s*/>""", RegexOption.DOT_MATCHES_ALL)
+                .containsMatchIn(homeBlock)
+        )
+    }
 }

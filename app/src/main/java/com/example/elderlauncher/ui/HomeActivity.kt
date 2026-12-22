@@ -268,10 +268,18 @@ class HomeActivity : AppCompatActivity() {
         applyBackIntercept()
     }
 
-    /** 默认电话角色下接收 tel: DIAL 请求，转出现有联系人/号码拨号链路。 */
+    /**
+     * 默认电话角色下接收 tel: DIAL 请求，转出现有联系人/号码拨号链路。
+     * 本应用为候选拨号器声明了 ACTION_CALL + tel:，若 ACTION_CALL 被系统路由回本应用，
+     * 必须转交外部拨号器真实拨出，绝不能再次 call() 造成自递归 / 号码丢失。
+     */
     private fun handleDialIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(TelecomHelper.EXTRA_FALLBACK_DIAL, false) == true) return
         val number = intent?.data?.schemeSpecificPart?.takeIf { it.isNotBlank() } ?: return
+        if (intent.action == Intent.ACTION_CALL) {
+            TelecomHelper.forwardIncomingCallIntent(this, intent)
+            return
+        }
         CrashLogger.trace("收到默认电话 DIAL 请求：${TelecomHelper.maskNumber(number)}")
         call(number)
     }
