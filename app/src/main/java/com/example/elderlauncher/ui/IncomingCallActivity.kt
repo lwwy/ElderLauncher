@@ -1,13 +1,16 @@
 package com.example.elderlauncher.ui
 
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
@@ -45,7 +48,8 @@ class IncomingCallActivity : AppCompatActivity() {
 
     private val backCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
-            // 通话界面必须明确选择接听或挂断，不响应返回键，避免老人误触退出后无界面可挂断。
+            // 真机通话界面必须明确选择接听或挂断，不响应返回键；预览模式保留返回退出，避免测试卡在贴近状态。
+            if (mockMode) finish()
         }
     }
 
@@ -53,13 +57,15 @@ class IncomingCallActivity : AppCompatActivity() {
         const val EXTRA_NUMBER = "extra_number"
         const val EXTRA_NAME = "extra_name"
         const val EXTRA_AVATAR_SLOT = "extra_avatar_slot"
-        private const val EXTRA_MOCK_PROXIMITY_NEAR = "extra_mock_proximity_near"
 
         /** 去电预览拨号后自动模拟接通的等待时长（毫秒）。 */
         private const val MOCK_DIALING_CONNECT_DELAY_MILLIS = 3000L
 
         /** 来电预览界面先显示，播报延迟时长（毫秒），避免号码首位数字被吞。 */
         private const val MOCK_ANNOUNCE_DELAY_MILLIS = 600L
+
+        /** 预览贴近保护：整页变暗模拟黑屏，挂断 / 免提仍可操作，保证测试可以退出。 */
+        private const val MOCK_PROXIMITY_DIM_ALPHA = 0.35f
     }
 
     /** 本地预览模式：不连接 Telecom，按钮只切换界面状态并关闭页面，不调用真实服务。 */
@@ -70,11 +76,25 @@ class IncomingCallActivity : AppCompatActivity() {
     private var mockHangupRunnable: Runnable? = null
     private var mockAnnounceRunnable: Runnable? = null
 
-    /** 贴近脸部保护：ACTIVE 通话中获取接近锁；贴近时禁用挂断 / 免提触摸，远离后恢复。 */
+    /** 贴近脸部保护：真机 ACTIVE 通话中获取接近锁；预览 ACTIVE 注册真实接近传感器，贴近时整页变暗。 */
     private var proximityWakeLock: PowerManager.WakeLock? = null
     private var proximityNear = false
     private var proximityProtected = false
+    private var proximitySensor: Sensor? = null
+    private var sensorManager: SensorManager? = null
+    private var sensorRegistered = false
 
+    private val proximitySensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val distance = event.values.firstOrNull() ?: return
+            val maxRange = proximitySensor?.maximumRange ?: return
+            setMockProximityNear(distance <= maxRange)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    private lateinit var callRoot: View
     private lateinit var tvName: TextView
     private lateinit var tvNumber: TextView
     private lateinit var tvCallState: TextView
@@ -100,6 +120,7 @@ class IncomingCallActivity : AppCompatActivity() {
 
         mockMode = intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)
 
+        callRoot = findViewById(R.id.callRoot)
         tvName = findViewById(R.id.tvCallerName)
         tvNumber = findViewById(R.id.tvCallerNumber)
         tvCallState = findViewById(R.id.tvCallState)
@@ -161,9 +182,6 @@ class IncomingCallActivity : AppCompatActivity() {
                 startMockIncomingAudio(mockState!!)
             } else if (mockState!!.mode == CallUiMode.DIALING) {
                 scheduleMockConnect()
-            }
-            if (intent.getBooleanExtra(EXTRA_MOCK_PROXIMITY_NEAR, false)) {
-                setMockProximityNear(true)
             }
         } else {
             // 注册并立即按 Telecom 最新状态渲染（包含服务已先于 Activity 收到状态变化的情况）
@@ -309,13 +327,14 @@ class IncomingCallActivity : AppCompatActivity() {
         applyProximityProtection(effective.mode == CallUiMode.ACTIVE)
     }
 
-    /** 接通后启用 / 释放贴近保护；贴近时禁用挂断与免提触摸，避免脸颊误触挂断。 */
+    /** 接通后启用 / 释放贴近保护；真机走系统接近锁，预览注册真实接近传感器并用整页变暗模拟黑屏。 */
     private fun applyProximityProtection(enabled: Boolean) {
         if (enabled && !proximityProtected) {
             proximityProtected = true
-            acquireProximityLock()
+            if (mockMode) registerProximitySensor() else acquireProximityLock()
         } else if (!enabled && proximityProtected) {
             proximityProtected = false
+            unregisterProximitySensor()
             releaseProximityLock()
             setProximityNear(false)
         }
@@ -343,7 +362,29 @@ class IncomingCallActivity : AppCompatActivity() {
         proximityWakeLock = null
     }
 
-    /** 预览模式下模拟贴近 / 远离；真机由系统接近锁在贴近时触发黑屏，这里同步按钮触摸状态。 */
+    private fun registerProximitySensor() {
+        if (!mockMode || sensorRegistered) return
+        sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
+        proximitySensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+        if (proximitySensor == null) return
+        sensorManager?.registerListener(
+            proximitySensorListener,
+            proximitySensor,
+            SensorManager.SENSOR_DELAY_UI
+        )
+        sensorRegistered = true
+    }
+
+    private fun unregisterProximitySensor() {
+        if (sensorRegistered) {
+            sensorManager?.unregisterListener(proximitySensorListener)
+        }
+        sensorRegistered = false
+        proximitySensor = null
+        sensorManager = null
+    }
+
+    /** 预览模式下由真实接近传感器回调贴近 / 远离；真机由系统接近锁触发黑屏，这里同步预览变暗状态。 */
     internal fun setMockProximityNear(near: Boolean) {
         if (!mockMode) return
         setProximityNear(near)
@@ -357,6 +398,10 @@ class IncomingCallActivity : AppCompatActivity() {
         btnAudioRoute.isEnabled = enabled
         btnHangup.alpha = if (enabled) 1f else 0.45f
         btnAudioRoute.alpha = if (enabled) 1f else 0.45f
+        // 预览用整页变暗模拟黑屏；真机由接近锁黑屏。贴近禁用触摸，离开传感器后自动恢复。
+        if (mockMode) {
+            callRoot.alpha = if (near) MOCK_PROXIMITY_DIM_ALPHA else 1f
+        }
     }
 
     /** 有头像时显示照片；无头像联系人或陌生来电都隐藏头像占位图。返回头像是否成功加载。 */
@@ -454,12 +499,23 @@ class IncomingCallActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (mockMode && proximityProtected) registerProximitySensor()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        unregisterProximitySensor()
+    }
+
     override fun onDestroy() {
         stopTimer()
         mockHangupRunnable?.let { handler.removeCallbacks(it) }
         stopMockAnnounce()
         stopMockCallAudio()
         proximityProtected = false
+        unregisterProximitySensor()
         releaseProximityLock()
         if (ElderInCallService.activityRef?.get() === this) {
             ElderInCallService.activityRef = null

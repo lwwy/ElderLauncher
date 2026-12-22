@@ -140,7 +140,5 @@
     <string name="mock_call_no_avatar">无头像联系人来电</string>
     <string name="mock_call_unknown">陌生来电</string>
     <string name="mock_call_dialing">去电拨号中</string>
-    <string name="mock_proximity_near">模拟贴近脸部（黑屏 / 禁用触摸）</string>
-    <string name="mock_proximity_far">模拟远离脸部（恢复亮屏 / 触摸）</string>
 
 </resources>

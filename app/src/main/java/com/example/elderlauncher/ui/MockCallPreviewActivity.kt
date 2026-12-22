@@ -16,10 +16,6 @@ import com.google.android.material.button.MaterialButton
  */
 class MockCallPreviewActivity : AppCompatActivity() {
 
-    private companion object {
-        const val EXTRA_MOCK_PROXIMITY_NEAR = "extra_mock_proximity_near"
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_mock_call)
@@ -37,23 +33,15 @@ class MockCallPreviewActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnMockCallDialing).setOnClickListener {
             startActivity(previewIntent(CallPreview.SCENARIO_AVATAR, CallUiMode.DIALING))
         }
-        findViewById<MaterialButton>(R.id.btnMockProximityNear).setOnClickListener {
-            startActivity(previewIntent(CallPreview.SCENARIO_AVATAR, CallUiMode.ACTIVE, near = true))
-        }
-        findViewById<MaterialButton>(R.id.btnMockProximityFar).setOnClickListener {
-            startActivity(previewIntent(CallPreview.SCENARIO_AVATAR, CallUiMode.ACTIVE, near = false))
-        }
     }
 
     private fun previewIntent(
         scenario: Int,
-        mode: Int,
-        near: Boolean = false
+        mode: Int
     ): Intent =
         Intent(this, IncomingCallActivity::class.java).apply {
             putExtra(CallPreview.EXTRA_MOCK_PREVIEW, true)
             putExtra(CallPreview.EXTRA_SCENARIO, scenario)
             putExtra(CallPreview.EXTRA_MOCK_MODE, mode)
-            putExtra(EXTRA_MOCK_PROXIMITY_NEAR, near)
         }
 }

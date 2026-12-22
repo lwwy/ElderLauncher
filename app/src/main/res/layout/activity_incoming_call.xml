@@ -4,6 +4,7 @@
      去电拨号中 / 通话中 = 深色信息区 + 底部正常大小的「免提切换 + 挂断」按钮栏。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/callRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"

@@ -62,15 +62,5 @@
             style="@style/SetListButton"
             android:text="@string/mock_call_dialing" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnMockProximityNear"
-            style="@style/SetListButton"
-            android:text="@string/mock_proximity_near" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnMockProximityFar"
-            style="@style/SetListButton"
-            android:text="@string/mock_proximity_far" />
-
     </LinearLayout>
 </ScrollView>
