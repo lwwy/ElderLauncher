@@ -238,6 +238,36 @@ class CallPreviewTest {
     }
 
     @Test
+    fun proximityNearDisablesHangupAndSpeakerTouchInPreview() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        LocalContacts.set(context, CallPreview.CONTACT_SLOT, LocalContacts.Contact("王阿姨", "13800000000"))
+        val testAvatar = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888)
+        LocalContacts.saveAvatar(context, CallPreview.CONTACT_SLOT, testAvatar)
+        try {
+            val intent = Intent(context, IncomingCallActivity::class.java).apply {
+                putExtra(CallPreview.EXTRA_MOCK_PREVIEW, true)
+                putExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_AVATAR)
+                putExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.ACTIVE)
+            }
+            val activity = Robolectric.buildActivity(IncomingCallActivity::class.java, intent).setup().get()
+
+            // 远离状态：挂断与免提可点击
+            assertTrue("远离时挂断按钮应可用", activity.findViewById<View>(R.id.btnHangup).isEnabled)
+            assertTrue("远离时免提按钮应可用", activity.findViewById<View>(R.id.btnAudioRoute).isEnabled)
+
+            activity.setMockProximityNear(true)
+            assertFalse("贴近时挂断按钮应禁用", activity.findViewById<View>(R.id.btnHangup).isEnabled)
+            assertFalse("贴近时免提按钮应禁用", activity.findViewById<View>(R.id.btnAudioRoute).isEnabled)
+
+            activity.setMockProximityNear(false)
+            assertTrue("远离后挂断按钮应恢复可用", activity.findViewById<View>(R.id.btnHangup).isEnabled)
+            assertTrue("远离后免提按钮应恢复可用", activity.findViewById<View>(R.id.btnAudioRoute).isEnabled)
+        } finally {
+            LocalContacts.delete(context, CallPreview.CONTACT_SLOT)
+        }
+    }
+
+    @Test
     fun dialingPreviewRendersControlBarAndKeepsAvatarRule() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         LocalContacts.set(context, CallPreview.CONTACT_SLOT, LocalContacts.Contact("王阿姨", "13800000000"))
