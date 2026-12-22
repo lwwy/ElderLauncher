@@ -51,8 +51,9 @@ class CallUiStateTest {
     @Test
     fun inCallService_coversOutgoingAndActiveAndHangup() {
         val service = File("src/main/java/com/example/elderlauncher/phone/call/ElderInCallService.kt").readText()
-        assertTrue("服务必须覆盖去电拨号状态", service.contains("CallUiMode.DIALING"))
-        assertTrue("服务必须覆盖通话中状态", service.contains("CallUiMode.ACTIVE"))
+        assertTrue("服务必须通过 CallUiMode.from 映射全部通话状态", service.contains("CallUiMode.from("))
+        assertTrue("服务必须覆盖 onCallAdded", service.contains("override fun onCallAdded"))
+        assertTrue("服务必须覆盖 onStateChanged", service.contains("override fun onStateChanged"))
         assertTrue("服务必须覆盖通话结束", service.contains("CallUiMode.isEnded"))
         assertTrue("挂断必须统一走 disconnect", service.contains("call.disconnect()"))
         assertTrue("TTS 播报必须限制在来电振铃", service.contains("mode == CallUiMode.INCOMING && !incomingAnnounced"))
