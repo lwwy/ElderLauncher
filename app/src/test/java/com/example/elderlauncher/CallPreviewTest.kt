@@ -272,6 +272,22 @@ class CallPreviewTest {
     }
 
     @Test
+    fun proximityDistanceThresholdTreatsMaxRangeAsFar() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val intent = Intent(context, IncomingCallActivity::class.java).apply {
+            putExtra(CallPreview.EXTRA_MOCK_PREVIEW, true)
+            putExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
+            putExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.ACTIVE)
+        }
+        val activity = Robolectric.buildActivity(IncomingCallActivity::class.java, intent).setup().get()
+
+        // 二进制传感器远离时上报最大量程，不能再判为贴近；近距离与中等距离才判贴近。
+        assertFalse("距离等于最大量程应为远离", activity.proximityIsNear(5f, 5f))
+        assertTrue("零距离应为贴近", activity.proximityIsNear(0f, 5f))
+        assertTrue("小于量程应为贴近", activity.proximityIsNear(2.5f, 5f))
+    }
+
+    @Test
     fun mockPreviewBackPressFinishesAsSafetyExit() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val intent = Intent(context, IncomingCallActivity::class.java).apply {

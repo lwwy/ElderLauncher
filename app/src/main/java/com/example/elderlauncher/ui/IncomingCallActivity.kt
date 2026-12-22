@@ -88,11 +88,14 @@ class IncomingCallActivity : AppCompatActivity() {
         override fun onSensorChanged(event: SensorEvent) {
             val distance = event.values.firstOrNull() ?: return
             val maxRange = proximitySensor?.maximumRange ?: return
-            setMockProximityNear(distance <= maxRange)
+            setMockProximityNear(proximityIsNear(distance, maxRange))
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
     }
+
+    /** 二进制接近传感器远离时上报最大量程，只有小于量程才判为贴近；避免把远离误判成贴近。 */
+    internal fun proximityIsNear(distance: Float, maxRange: Float): Boolean = distance < maxRange
 
     private lateinit var callRoot: View
     private lateinit var tvName: TextView
