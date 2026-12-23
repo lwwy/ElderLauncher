@@ -62,6 +62,10 @@ class ElderInCallService : InCallService() {
         @Volatile
         private var incomingAnnounced = false
 
+        /** 本次通话是否已经切到默认免提；只在进入通话中后执行一次，避免覆盖用户手动切听筒。 */
+        @Volatile
+        private var defaultSpeakerApplied = false
+
         /** 来电界面先显示，播报延迟时长（毫秒），避免号码首位数字被吞。 */
         private const val INCOMING_ANNOUNCE_DELAY_MILLIS = 600L
 
@@ -208,6 +212,7 @@ class ElderInCallService : InCallService() {
         }
         current = call
         incomingAnnounced = false
+        defaultSpeakerApplied = false
         call.registerCallback(callCallback)
         CallUiMode.from(call.state)?.let { render(call, it) }
     }
@@ -241,6 +246,18 @@ class ElderInCallService : InCallService() {
             "render 通话状态：mode=$mode，号码：${TelecomHelper.maskNumber(number)}，" +
                 "已有页面=${activityRef?.get() != null}，待启动=$uiLaunchPending"
         )
+
+        if (mode == CallUiMode.ACTIVE && !defaultSpeakerApplied) {
+            defaultSpeakerApplied = true
+            instance?.let { svc ->
+                try {
+                    svc.setAudioRoute(CallAudioState.ROUTE_SPEAKER)
+                    CrashLogger.trace("进入通话中：默认开启免提，便于老人听清")
+                } catch (e: Exception) {
+                    CrashLogger.trace("默认开启免提失败：${e.javaClass.simpleName}: ${e.message}")
+                }
+            }
+        }
 
         // 振铃播报：本地 TTS，纯离线；界面先渲染，短暂延迟后再播报，避免号码首位被语音启动吞掉。
         if (mode == CallUiMode.INCOMING && !incomingAnnounced) {
@@ -294,6 +311,7 @@ class ElderInCallService : InCallService() {
         uiState = CallUiState(CallUiMode.UNKNOWN)
         uiLaunchPending = false
         incomingAnnounced = false
+        defaultSpeakerApplied = false
         announceRunnable?.let(handler::removeCallbacks)
         announceRunnable = null
         TtsManager.stopSpeaking()

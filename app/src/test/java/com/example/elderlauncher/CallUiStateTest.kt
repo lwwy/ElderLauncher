@@ -84,6 +84,14 @@ class CallUiStateTest {
     }
 
     @Test
+    fun inCallService_opensSpeakerWhenCallBecomesActive() {
+        val service = File("src/main/java/com/example/elderlauncher/phone/call/ElderInCallService.kt").readText()
+        assertTrue("进入通话中后必须默认切到免提", service.contains("defaultSpeakerApplied"))
+        assertTrue("免提路由必须使用 ROUTE_SPEAKER", service.contains("CallAudioState.ROUTE_SPEAKER"))
+        assertTrue("默认免提只能对当前通话生效一次", service.contains("!defaultSpeakerApplied"))
+    }
+
+    @Test
     fun settings_defaultDialerEntryRemoved() {
         val layout = File("src/main/res/layout/activity_home_role.xml").readText()
         assertFalse("设置页不得再有「设为默认电话应用」按钮", layout.contains("btnDefaultDialer"))
