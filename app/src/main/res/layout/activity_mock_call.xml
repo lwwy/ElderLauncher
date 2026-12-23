@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 设置 → 通话界面预览 二级页：三个本地模拟来电场景，不触发真实 Telecom 通话。 -->
+<!-- 设置 → 通话界面预览 二级页：三个本地模拟来电场景和一个去电预览，不触发真实 Telecom 通话。 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

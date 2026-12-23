@@ -50,14 +50,14 @@ class LowBatteryScheduleTest {
             app.contentResolver, Settings.Secure.TTS_DEFAULT_SYNTH, "com.test.tts"
         )
         Prefs.set(app, Prefs.ANN_LOW, true)
-        LowBatterySound.clear(app)
+        LowBatterySound.clearLegacyFile(app)
         LowBatteryAnnouncer.resetForTest()
     }
 
     @After
     fun tearDown() {
         TtsManager.shutdown()
-        LowBatterySound.clear(app)
+        LowBatterySound.clearLegacyFile(app)
         LowBatteryAnnouncer.resetForTest()
     }
 
@@ -102,12 +102,11 @@ class LowBatteryScheduleTest {
     }
 
     @Test
-    fun customTone_playUsesAlarmChannel() {
-        LowBatterySound.saveFromStream(app, ByteArrayInputStream(ByteArray(128)), "tone.mp3")
+    fun bundledTone_playUsesAlarmChannel() {
         // Robolectric 下 MediaPlayer 未必能播放假数据，但通道属性在播放前就已应用
         LowBatterySound.play(app)
         val attrs = LowBatterySound.lastAppliedAudioAttributes
-        assertNotNull("自定义提示音必须应用闹钟通道", attrs)
+        assertNotNull("内置提示音必须应用闹钟通道", attrs)
         assertEquals(AudioAttributes.USAGE_ALARM, attrs!!.usage)
     }
 

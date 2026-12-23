@@ -1,5 +1,6 @@
 package com.example.elderlauncher.ui
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -19,8 +20,10 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.elderlauncher.R
+import com.example.elderlauncher.core.CrashLogger
 import com.example.elderlauncher.core.TtsManager
 import com.example.elderlauncher.data.LocalContacts
+import com.example.elderlauncher.phone.TelecomHelper
 import com.example.elderlauncher.phone.call.CallPreview
 import com.example.elderlauncher.phone.call.CallUiMode
 import com.example.elderlauncher.phone.call.CallUiState
@@ -76,7 +79,7 @@ class IncomingCallActivity : AppCompatActivity() {
     private var mockHangupRunnable: Runnable? = null
     private var mockAnnounceRunnable: Runnable? = null
 
-    /** 贴近脸部保护：真机 ACTIVE 通话中获取接近锁；预览 ACTIVE 注册真实接近传感器，贴近时整页变暗。 */
+    /** 贴近脸部保护：真机 ACTIVE 同时持有接近锁并注册传感器兜底；预览 ACTIVE 注册真实接近传感器，贴近时整页变暗。 */
     private var proximityWakeLock: PowerManager.WakeLock? = null
     private var proximityNear = false
     private var proximityProtected = false
@@ -90,10 +93,10 @@ class IncomingCallActivity : AppCompatActivity() {
             val distance = event.values.firstOrNull() ?: return
             val maxRange = proximitySensor?.maximumRange ?: return
             val far = !proximityIsNear(distance, maxRange)
-            // 启动后先忽略一次贴近事件，直到收到远离读数，避免传感器初始上报把预览误判成贴近。
+            // 启动后先忽略一次贴近事件，直到收到远离读数，避免传感器初始上报把界面误判成贴近。
             if (far) proximityFarConfirmed = true
             if (!proximityFarConfirmed) return
-            setMockProximityNear(!far)
+            setProximityNear(!far)
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -115,6 +118,8 @@ class IncomingCallActivity : AppCompatActivity() {
     private lateinit var controlBar: LinearLayout
     private lateinit var btnAudioRoute: TextView
     private lateinit var btnHangup: TextView
+    private var resumedOnce = false
+    private var focusOnce = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,6 +133,11 @@ class IncomingCallActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, backCallback)
 
         mockMode = intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)
+        val intentNumber = intent.getStringExtra(EXTRA_NUMBER).orEmpty()
+        CrashLogger.trace(
+            "通话页面 onCreate：预览=$mockMode，号码：${TelecomHelper.maskNumber(intentNumber)}，" +
+                "场景=${intent.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)}"
+        )
 
         callRoot = findViewById(R.id.callRoot)
         callRoot.alpha = 1f
@@ -144,6 +154,7 @@ class IncomingCallActivity : AppCompatActivity() {
         btnHangup = findViewById(R.id.btnHangup)
 
         btnReject.setOnClickListener {
+            CrashLogger.trace("页面挂断按钮（上半卡）点击：预览=$mockMode")
             if (mockMode) {
                 finish()
             } else {
@@ -152,6 +163,7 @@ class IncomingCallActivity : AppCompatActivity() {
             }
         }
         btnHangup.setOnClickListener {
+            CrashLogger.trace("页面挂断按钮（底部栏）点击：预览=$mockMode")
             if (mockMode) {
                 finish()
             } else {
@@ -160,6 +172,7 @@ class IncomingCallActivity : AppCompatActivity() {
             }
         }
         btnAudioRoute.setOnClickListener {
+            CrashLogger.trace("页面免提按钮点击：预览=$mockMode")
             if (mockMode) {
                 mockSpeakerOn = !mockSpeakerOn
                 renderAudioRoute(mockSpeakerOn)
@@ -168,6 +181,7 @@ class IncomingCallActivity : AppCompatActivity() {
             }
         }
         btnAnswer.setOnClickListener {
+            CrashLogger.trace("页面接听按钮点击：预览=$mockMode")
             if (mockMode) {
                 answerMockCall()
             } else {
@@ -279,8 +293,15 @@ class IncomingCallActivity : AppCompatActivity() {
 
     /** 由 ElderInCallService 在 Telecom 状态变化时调用，始终运行在主线程。 */
     internal fun renderCall(state: CallUiState) {
-        if (isFinishing || isDestroyed) return
+        if (isFinishing || isDestroyed) {
+            CrashLogger.trace("renderCall 跳过：页面已结束或销毁，mode=${state.mode}")
+            return
+        }
         val effective = if (state.mode != CallUiMode.UNKNOWN) state else stateFromIntent()
+        CrashLogger.trace(
+            "通话页面 renderCall：mode=${effective.mode}，号码：${TelecomHelper.maskNumber(effective.number)}，" +
+                "预览=$mockMode"
+        )
 
         val name = effective.name?.takeIf { it.isNotBlank() }
         val hasNumber = effective.number.isNotBlank()
@@ -337,11 +358,12 @@ class IncomingCallActivity : AppCompatActivity() {
         applyProximityProtection(effective.mode == CallUiMode.ACTIVE)
     }
 
-    /** 接通后启用 / 释放贴近保护；真机走系统接近锁，预览注册真实接近传感器并用整页变暗模拟黑屏。 */
+    /** 接通后启用 / 释放贴近保护；真机同时持有接近锁并注册传感器兜底，预览注册真实接近传感器并用整页变暗模拟黑屏。 */
     private fun applyProximityProtection(enabled: Boolean) {
         if (enabled && !proximityProtected) {
             proximityProtected = true
-            if (mockMode) registerProximitySensor() else acquireProximityLock()
+            acquireProximityLock()
+            registerProximitySensor()
         } else if (!enabled && proximityProtected) {
             proximityProtected = false
             unregisterProximitySensor()
@@ -373,7 +395,7 @@ class IncomingCallActivity : AppCompatActivity() {
     }
 
     private fun registerProximitySensor() {
-        if (!mockMode || sensorRegistered) return
+        if (sensorRegistered) return
         proximityFarConfirmed = false
         sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
         proximitySensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
@@ -395,9 +417,8 @@ class IncomingCallActivity : AppCompatActivity() {
         sensorManager = null
     }
 
-    /** 预览模式下由真实接近传感器回调贴近 / 远离；真机由系统接近锁触发黑屏，这里同步预览变暗状态。 */
+    /** 测试入口：由预览场景直接驱动贴近 / 远离；真机与预览都走同一套按钮禁用与恢复逻辑。 */
     internal fun setMockProximityNear(near: Boolean) {
-        if (!mockMode) return
         setProximityNear(near)
     }
 
@@ -409,9 +430,11 @@ class IncomingCallActivity : AppCompatActivity() {
         btnAudioRoute.isEnabled = enabled
         btnHangup.alpha = if (enabled) 1f else 0.45f
         btnAudioRoute.alpha = if (enabled) 1f else 0.45f
-        // 预览用整页变暗模拟黑屏；真机由接近锁黑屏。贴近禁用触摸，离开传感器后自动恢复。
+        // 预览用整页变暗模拟黑屏；真机由接近锁黑屏，并在传感器回调用同一状态禁用挂断 / 免提触摸。
         if (mockMode) {
             callRoot.alpha = if (near) MOCK_PROXIMITY_DIM_ALPHA else 1f
+        } else {
+            callRoot.alpha = if (near) 0.35f else 1f
         }
     }
 
@@ -485,6 +508,17 @@ class IncomingCallActivity : AppCompatActivity() {
         tickRunnable = null
     }
 
+    /** 记录当前前台应用包名；Android 新版普通应用可能只能读到自身，失败时记录未知。 */
+    private fun foregroundPackageName(): String = try {
+        val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val running = am.runningAppProcesses?.firstOrNull {
+            it.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        }
+        running?.processName ?: "未知/受系统限制"
+    } catch (e: Exception) {
+        "读取失败：${e.javaClass.simpleName}"
+    }
+
     /** 服务状态未同步时的兜底：从启动 intent 还原基本来电信息。 */
     private fun stateFromIntent(): CallUiState = CallUiState(
         mode = CallUiMode.INCOMING,
@@ -497,6 +531,7 @@ class IncomingCallActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        CrashLogger.trace("通话页面 onNewIntent：预览=${intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)}")
         if (intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)) {
             mockMode = true
             val scenario = intent.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
@@ -510,17 +545,47 @@ class IncomingCallActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        resumedOnce = true
+        CrashLogger.trace(
+            "通话页面 onResume：获得交互状态，预览=$mockMode，taskId=$taskId，" +
+                "hasFocus=${hasWindowFocus()}，前台包名=${foregroundPackageName()}"
+        )
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) focusOnce = true
+        CrashLogger.trace(
+            "通话页面焦点变化：hasFocus=$hasFocus，曾获焦点=$focusOnce，" +
+                "taskId=$taskId，前台包名=${foregroundPackageName()}"
+        )
+    }
+
     override fun onStart() {
         super.onStart()
-        if (mockMode && proximityProtected) registerProximitySensor()
+        CrashLogger.trace(
+            "通话页面 onStart：开始可见，预览=$mockMode，taskId=$taskId，" +
+                "已进入过 onResume=$resumedOnce，曾获焦点=$focusOnce，前台包名=${foregroundPackageName()}"
+        )
+        if (proximityProtected) registerProximitySensor()
     }
 
     override fun onStop() {
+        CrashLogger.trace(
+            "通话页面 onStop：离开前台，预览=$mockMode，taskId=$taskId，" +
+                "已进入过 onResume=$resumedOnce，曾获焦点=$focusOnce，前台包名=${foregroundPackageName()}"
+        )
         super.onStop()
         unregisterProximitySensor()
     }
 
     override fun onDestroy() {
+        CrashLogger.trace(
+            "通话页面 onDestroy：销毁，预览=$mockMode，taskId=$taskId，" +
+                "已进入过 onResume=$resumedOnce，曾获焦点=$focusOnce"
+        )
         stopTimer()
         mockHangupRunnable?.let { handler.removeCallbacks(it) }
         stopMockAnnounce()

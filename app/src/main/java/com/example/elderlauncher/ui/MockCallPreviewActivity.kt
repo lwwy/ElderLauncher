@@ -11,7 +11,7 @@ import com.google.android.material.button.MaterialButton
 /**
  * 设置 → 通话界面预览 二级页。
  *
- * 承载三个本地模拟来电场景，以及一个去电拨号中预览；实际来电 / 通话中界面复用
+ * 承载三个本地模拟来电场景和一个去电拨号中预览；实际来电 / 通话中界面复用
  * [IncomingCallActivity]，预览模式不绑定 Telecom、不触发真实接听或挂断。
  */
 class MockCallPreviewActivity : AppCompatActivity() {

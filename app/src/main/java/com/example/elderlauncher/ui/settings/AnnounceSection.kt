@@ -1,12 +1,9 @@
 package com.example.elderlauncher.ui.settings
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.provider.OpenableColumns
 import android.provider.Settings
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -18,20 +15,15 @@ import com.example.elderlauncher.data.Prefs
 import com.google.android.material.button.MaterialButton
 
 /**
- * 设置页「语音播报」分区：低电量播报开关、试听、自定义提示音、TTS 引擎异常引导。
+ * 设置页「语音播报」分区：低电量播报开关、试听、TTS 引擎异常引导。
  *
- * 从 [com.example.elderlauncher.ui.SettingsActivity] 拆出的独立职责块，行为与原实现一致：
- * Activity 只保留生命周期与 [onTonePicked] 等对外入口，本类负责该分区的控件绑定与全部逻辑。
- *
- * @param pickTone 触发「选择提示音」的回调。SAF 的 ActivityResult 注册必须留在 Activity
- *                 的字段初始化阶段，因此这里通过回调反向调用，不在本类里注册 launcher。
+ * 提示音固定使用应用内置音频；不提供 SAF 选音、自定义文件保存或恢复入口。
  */
 internal class AnnounceSection(
-    private val activity: AppCompatActivity,
-    private val pickTone: () -> Unit
+    private val activity: AppCompatActivity
 ) {
 
-    /** 绑定低电量播报开关、试听按钮、提示音按钮，并刷新一次提示音状态 */
+    /** 绑定低电量播报开关与试听按钮 */
     fun bind() {
         val swLow = activity.findViewById<SwitchCompat>(R.id.swLow)
         swLow.isChecked = Prefs.enabled(activity, Prefs.ANN_LOW)
@@ -40,81 +32,18 @@ internal class AnnounceSection(
         activity.findViewById<MaterialButton>(R.id.btnTestLow).setOnClickListener {
             playLowBatteryPreview()
         }
-        activity.findViewById<MaterialButton>(R.id.btnPickTone).setOnClickListener {
-            pickTone()
-        }
-        activity.findViewById<MaterialButton>(R.id.btnResetTone).setOnClickListener {
-            LowBatterySound.clear(activity)
-            refreshLowToneUi()
-            Toast.makeText(activity, R.string.low_tone_reset, Toast.LENGTH_SHORT).show()
-        }
-        refreshLowToneUi()
     }
 
     /**
-     * 低电量播报试听：选了自定义提示音就播文件，否则走原来的 TTS 试听。
-     * 未选择文件时行为与老版本完全一致；自定义音频播放失败时给明确提示并临时回退 TTS。
+     * 低电量播报试听：优先播放内置提示音；播放失败时回退 TTS 文案。
      */
     private fun playLowBatteryPreview() {
-        if (!LowBatterySound.hasCustom(activity)) {
-            testAnnounce(activity.getString(R.string.ann_low_battery))
-            return
-        }
         if (LowBatterySound.play(activity)) {
             Toast.makeText(activity, R.string.test_playing, Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(activity, R.string.low_tone_failed, Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, R.string.tts_unavailable, Toast.LENGTH_LONG).show()
             TtsManager.speakNow(activity, activity.getString(R.string.ann_low_battery))
         }
-    }
-
-    /** 文件选择回调：复制落盘 + 按结果提示 + 刷新界面 */
-    internal fun onTonePicked(uri: Uri?) {
-        if (uri == null) return
-        val name = queryDisplayName(uri)
-        when (LowBatterySound.save(activity, uri, name)) {
-            LowBatterySound.SaveResult.OK -> Toast.makeText(
-                activity,
-                activity.getString(
-                    R.string.low_tone_picked,
-                    name ?: activity.getString(R.string.low_tone_fallback_name)
-                ),
-                Toast.LENGTH_LONG
-            ).show()
-            LowBatterySound.SaveResult.TOO_LARGE -> Toast.makeText(
-                activity, R.string.low_tone_too_large, Toast.LENGTH_LONG
-            ).show()
-            LowBatterySound.SaveResult.FAILED -> Toast.makeText(
-                activity, R.string.low_tone_failed, Toast.LENGTH_LONG
-            ).show()
-        }
-        refreshLowToneUi()
-    }
-
-    /** 从 SAF URI 取原始文件名，仅用于展示；取不到不影响播放 */
-    private fun queryDisplayName(uri: Uri): String? = try {
-        activity.contentResolver.query(uri, null, null, null, null)?.use { c ->
-            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
-        }
-    } catch (_: Exception) {
-        null
-    }
-
-    /** 刷新提示音状态文字与「恢复提示音」按钮的可用状态 */
-    private fun refreshLowToneUi() {
-        val hasCustom = LowBatterySound.hasCustom(activity)
-        val label = if (hasCustom) {
-            activity.getString(
-                R.string.low_tone_status_custom,
-                LowBatterySound.displayName(activity)
-                    ?: activity.getString(R.string.low_tone_fallback_name)
-            )
-        } else {
-            activity.getString(R.string.low_tone_status_system)
-        }
-        activity.findViewById<TextView>(R.id.tvLowToneStatus).text = label
-        activity.findViewById<MaterialButton>(R.id.btnResetTone).isEnabled = hasCustom
     }
 
     /**

@@ -10,8 +10,63 @@
 - 回滚标记点：
   - `rollback-proximity-ready`：最新稳定点；
   - `rollback-pre-proximity`：后续传感器预览改造前的备用点。
-- 最新单元测试：199 项，0 失败、0 错误。
+- 最新单元测试：188 项，0 失败、0 错误。
 - 应用包名：`com.example.elderlauncher`；版本：1.5.6（versionCode 54）。
+
+---
+
+## 待提交：真机贴近兜底 + 固定内置低电量提示音 + 无用资源清理
+
+### 1. 真机通话贴近保护补强
+
+- 真机 ACTIVE 通话中除保留 `PROXIMITY_SCREEN_OFF_WAKE_LOCK` 外，同时注册 `TYPE_PROXIMITY` 接近传感器；传感器贴近回调时整页变暗并禁用挂断、免提，远离后恢复。
+- 保留预览模式的真实传感器测试：贴近变暗、按钮禁用；远离恢复、可退出预览。
+- 启动后先等待一次远离读数，避免传感器初始贴近事件误判。
+- 说明：部分 ROM / 机型的系统接近锁触发时机不稳定；本次改动用应用内传感器状态作为触摸禁用兜底，但系统是否真正熄屏仍受机型接近锁与系统通话策略影响，需要真机贴耳、移开重复验收。
+
+### 2. 低电量提示音固定内置
+
+- 保留 `res/raw/low_battery_tone.mp3`、设置页低电量播报开关、试听按钮、闹钟音频通道、播报节奏、免打扰与去重逻辑。
+- 删除 SAF 选择音频、私有音频复制、10MB 大小限制、自定义音源名称持久化、恢复默认音频按钮与相关状态文案。
+- `LowBatterySound` 直接通过 `android.resource://` URI 播放内置 raw 音频；播放失败回退系统 TTS，不静默失败。
+- 升级启动时清理旧版本私有目录可能残留的自定义音频文件；不再保存或展示用户音频文件名。
+- 测试按新内置音 / TTS 回退路线改写；Robolectric 下 MediaPlayer 不加载资源，状态机记录回退 TTS，真机资源播放成功时走内置音路线。
+
+### 3. 无用资源与冗余代码清理
+
+- 删除未引用的字符串：旧来电兜底文案、预览说明小字、全部低电量自定义提示音文案。
+- 删除未读取的 `EXTRA_FORWARDED_CALL` Intent extra 与写入代码。
+- 删除未引用的 `tone_subsection_guide.xml`、开关图标 tint 颜色资源及其样式属性。
+- 修正预览页注释：三个来电场景 + 一个去电拨号中预览。
+- 保留 `HomeRole` 设置委托、`EXTRA_FALLBACK_DIAL`、TTS 异常引导、低电量闹钟通道与既有测试守护项。
+
+### 4. 本次验证
+
+- `./gradlew :app:testDebugUnitTest --no-daemon`：188 项测试通过。
+- `./gradlew :app:assembleDebug --no-daemon`：debug APK 构建成功。
+- 当前环境无 adb 真机 / 模拟器；贴近熄屏、触摸禁用、远离恢复与提示音试听需在手机上验收。
+
+## 待提交：Telecom 通话链路诊断日志
+
+### 改动范围
+
+- 仅补充 `CrashLogger.trace(...)` 观测轨迹，不改变拨号、接听、挂断、免提、传感器和 UI 行为。
+- `ElderInCallService` 记录：服务创建/销毁、`onCallAdded`、`onCallRemoved`、Call 状态回调、`render()`、页面引用状态、启动跳过原因、接听/挂断点击、通话结束清理。
+- `IncomingCallActivity` 记录：页面创建、`onNewIntent`、回到前台、离开前台、销毁、接听/挂断/免提点击、`renderCall` 状态与脱敏号码。
+- 号码继续走 `TelecomHelper.maskNumber` 脱敏；日志通过现有“设置页 → 导出诊断日志”入口查看。
+
+### 本次验证
+
+- `./gradlew :app:testDebugUnitTest --no-daemon`：BUILD SUCCESSFUL。
+- `./gradlew :app:assembleDebug --no-daemon`：BUILD SUCCESSFUL。
+- 诊断 APK：`ElderLauncher-1.5.6-diagnostic-debug.apk`，SHA-256 `cac11b35c3662a7397997d51c1512dead92d1c25efd4c9ebb70876fbc6700e7a`。
+
+### 任务栈与前台焦点补充日志
+
+- 通话页记录 `onResume`、窗口焦点变化、`onStart`、`onStop`、`onDestroy` 时的 taskId、是否曾进入 onResume、是否曾获焦点、当前前台包名。
+- 服务侧记录通话页登记时的 taskId，以及启动 Activity 的 Intent flags。
+- 未新增通知栏、备用挂断入口；挂断继续由用户使用电源键。
+- 验证：单测 BUILD SUCCESSFUL；APK `ElderLauncher-1.5.6-task-stack-diagnostic-debug.apk`，SHA-256 `463377fbf020699afab8a05960e88bf92b63ecc0216d7ce829232a54ca944620`。
 
 ---
 

@@ -15,9 +15,9 @@ import com.example.elderlauncher.core.CrashLogger
  *
  * 旧实现里的「SIM 账号选择 + TelecomManager.placeCall」分支恒不可达，
  * 每次拨号还会写一条误导性的「未授予 READ_PHONE_STATE」轨迹（真机日志实证）。
- * 该死代码已整套删除，现在只有两条真实路径：
+ * 该死代码已整套删除，现在只有两条真实拨号路径：
  *  - [placeCall]：已授予 CALL_PHONE 时直接拨出（ACTION_CALL）；
- *  - [dial]：未授予或用户拒绝 CALL_PHONE 时降级打开系统拨号盘（ACTION_DIAL，免权限），
+ *  - [dial]：未授予或用户拒绝 CALL_PHONE 时降级打开系统拨号盘（ACTION_DIAL，免权限）；
  *    号码自动预填，用户按一下拨打键即可 —— 绝不出现「拒绝权限就完全打不了电话」。
  *
  * 隐私：写日志一律用 [maskNumber] 只留末 4 位；异常 message 可能自带 tel: URI，
@@ -26,9 +26,6 @@ import com.example.elderlauncher.core.CrashLogger
 object TelecomHelper {
 
     const val EXTRA_FALLBACK_DIAL = "extra_fallback_dial"
-
-    /** 标记 ACTION_CALL 已由本应用转发过一次，防止无外部拨号器时无限自递归 */
-    const val EXTRA_FORWARDED_CALL = "extra_forwarded_call"
 
     /**
      * 日志脱敏：只保留号码末 4 位（例如 13800138000 → ****8000）。
@@ -93,7 +90,6 @@ object TelecomHelper {
                 Intent(Intent.ACTION_CALL, telUri(number)).apply {
                     setPackage(external)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtra(EXTRA_FORWARDED_CALL, true)
                 }
             )
             CrashLogger.trace("外部 ACTION_CALL 已转交外部拨号器，号码：${maskNumber(number)}")

@@ -15,7 +15,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
@@ -26,7 +25,7 @@ import java.io.File
  *  - CrashLogger 在写入 / 读出 / 导出边界统一兜底脱敏，覆盖
  *    异常 message 里的 tel: URI、以及覆盖安装后旧版已落盘的完整号码；
  *  - 脱敏不误伤时间戳、日期、版本号、机型型号等排查信息，且幂等；
- *  - 诊断日志不写用户所选音频的原始文件名。
+ *  - 提示音固定为内置资源，诊断日志不保存或展示任何用户音频文件名。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -42,14 +41,14 @@ class PrivacyRedactionTest {
         app = ApplicationProvider.getApplicationContext()
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         CrashLogger.init(app) // 安装 appContext，才能验证 trace() 的落盘路径
-        LowBatterySound.clear(app)
+        LowBatterySound.clearLegacyFile(app)
         traceFile().delete()
     }
 
     @After
     fun tearDown() {
         Thread.setDefaultUncaughtExceptionHandler(previousHandler)
-        LowBatterySound.clear(app)
+        LowBatterySound.clearLegacyFile(app)
         traceFile().delete()
     }
 
@@ -178,22 +177,12 @@ class PrivacyRedactionTest {
         assertTrue("运行轨迹分区仍须保留", report.contains("运行轨迹"))
     }
 
-    // ---------------------------------------------------------- 音频原始文件名
+    // ---------------------------------------------------------- 提示音状态
 
     @Test
-    fun statusLabel_neverLeaksOriginalFileName() {
-        assertEquals("系统语音", LowBatterySound.statusLabel(app))
-        LowBatterySound.saveFromStream(app, ByteArrayInputStream(ByteArray(64)), "张三生日提醒.wav")
-        assertEquals("自定义音频.mp3", LowBatterySound.statusLabel(app))
-        assertFalse(LowBatterySound.statusLabel(app).contains("张三生日提醒.wav"))
-    }
-
-    @Test
-    fun diagnostics_neverLeaksOriginalFileName_evenInTrace() {
-        LowBatterySound.saveFromStream(app, ByteArrayInputStream(ByteArray(64)), "张三生日提醒.wav")
+    fun toneStatus_isFixedBundledLabelWithoutUserFileName() {
+        assertEquals("内置提示音", LowBatterySound.statusLabel(app))
         val report = Diagnostics.buildReport(app)
-        assertFalse("诊断报告不得出现用户音频原始文件名", report.contains("张三生日提醒.wav"))
-        assertTrue(report.contains("自定义音频.mp3"))
-        assertFalse("运行轨迹里也不得写真实文件名", traceFile().readText().contains("张三生日提醒.wav"))
+        assertTrue(report.contains("低电量提示音: 内置提示音"))
     }
 }

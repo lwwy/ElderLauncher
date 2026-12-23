@@ -231,7 +231,6 @@
         <item name="thumbTint">@color/settings_switch_thumb_tint</item>
         <item name="trackTint">@color/settings_switch_track_tint</item>
         <item name="trackDecorationTint">@color/settings_switch_track_deco_tint</item>
-        <item name="thumbIconTint">@color/settings_switch_thumb_icon_tint</item>
         <item name="android:scaleX">0.85</item>
         <item name="android:scaleY">0.85</item>
         <!-- 真正去掉点按灰圆：灰圆来自 View 自身的 background 波纹

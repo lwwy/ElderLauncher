@@ -67,17 +67,7 @@
     <string name="tts_retry">重试</string>
     <string name="tts_retrying">正在重新连接语音引擎…</string>
 
-    <!-- 低电量播报：可选的本地提示音（未选择时仍用系统 TTS，行为与老版本一致） -->
-    <string name="low_tone_status_system">当前：系统语音</string>
-    <string name="low_tone_status_custom">当前：%1$s</string>
-    <string name="low_tone_fallback_name">本地音频</string>
-    <string name="btn_pick_tone">选择提示音</string>
-    <string name="btn_reset_tone">恢复提示音</string>
-    <string name="low_tone_tip">自定义音频，单个文件不超过 10MB</string>
-    <string name="low_tone_picked">已设置提示音：%1$s</string>
-    <string name="low_tone_too_large">音频文件超过 10MB，请选择更短的提示音</string>
-    <string name="low_tone_failed">无法读取该音频文件，请换一个试试</string>
-    <string name="low_tone_reset">已恢复系统语音</string>
+    <!-- 低电量播报：固定使用应用内置提示音；播放失败时回退系统 TTS -->
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
     <string name="arrow_up" translatable="false">↑</string>
@@ -121,21 +111,16 @@
     <string name="call_no_dialer">未授予电话权限，且没有可用的拨号应用。请在系统设置里允许本应用使用电话权限后再拨号</string>
 
     <!-- 来电大卡片（InCallService 全屏适老化界面） -->
-    <string name="caller_unknown">有人来电</string>
     <string name="call_action_answer">接听</string>
     <string name="call_action_reject">挂断</string>
-    <string name="call_action_active">通话中</string>
-    <string name="call_incoming_title">来电</string>
     <string name="call_state_incoming">来电</string>
     <string name="call_state_dialing">正在拨打…</string>
     <string name="call_state_active">通话中</string>
-    <string name="caller_unknown_number">未知号码</string>
     <string name="call_audio_speaker_on">免提已开</string>
     <string name="call_audio_speaker_off">免提已关</string>
 
     <!-- 通话界面预览（二级测试页，仅本地模拟，不拨打真实电话） -->
     <string name="mock_call_title">通话界面预览</string>
-    <string name="mock_call_tip">仅模拟来电与通话中界面，不会拨打真实电话；点「接听」可查看通话中的界面</string>
     <string name="mock_call_with_avatar">有头像联系人来电</string>
     <string name="mock_call_no_avatar">无头像联系人来电</string>
     <string name="mock_call_unknown">陌生来电</string>

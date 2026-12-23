@@ -128,7 +128,7 @@ class CallPreviewTest {
     fun stringsDeclarePreviewCopy() {
         val strings = File("src/main/res/values/strings.xml").readText()
         for (key in listOf(
-            "mock_call_title", "mock_call_tip", "mock_call_with_avatar",
+            "mock_call_title", "mock_call_with_avatar",
             "mock_call_no_avatar", "mock_call_unknown", "mock_call_dialing"
         )) {
             assertTrue("缺少文案 $key", strings.contains("<string name=\"$key\""))

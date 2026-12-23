@@ -70,7 +70,7 @@ object LowBatteryAnnouncer {
         private set
 
     /** 仅供单元测试观测本次播报实际走的音源分支（生产逻辑不依赖它） */
-    internal var lastRoute: LowBatterySound.Route = LowBatterySound.Route.TTS
+    internal var lastRoute: LowBatterySound.Route = LowBatterySound.Route.FALLBACK
         private set
 
     /**
@@ -163,18 +163,16 @@ object LowBatteryAnnouncer {
     /**
      * @return 是否真的播报了（开关关闭时不播，也不占用本轮标记）
      *
-     * 音源：默认仍是系统 TTS 念固定文案；用户在设置页选了本地音频后改播该文件，
-     * 播放失败 / 文件失效自动回退 TTS。阈值、迟滞、节奏状态一律不受影响 ——
-     * 只要「播出了声音」（无论哪种音源），就照常占用本轮标记。
+     * 音源：优先播放应用内置提示音；内置音播放失败时回退系统 TTS 念固定文案。
+     * 阈值、迟滞、节奏状态一律不受影响 —— 只要「播出了声音」（无论哪种音源），就照常占用本轮标记。
      */
     private fun speak(ctx: Context): Boolean {
         if (!Prefs.enabled(ctx, Prefs.ANN_LOW)) return false
-        val hasCustom = LowBatterySound.hasCustom(ctx)
-        val playOk = if (hasCustom) LowBatterySound.play(ctx) else false
-        val route = LowBatterySound.resolveRoute(hasCustom, playOk)
+        val playOk = LowBatterySound.play(ctx)
+        val route = LowBatterySound.resolveRoute(playOk)
         lastRoute = route
-        if (route != LowBatterySound.Route.CUSTOM) {
-            // 未选择自定义音频，或自定义播放失败 → 回退系统语音，绝不静默失败
+        if (route == LowBatterySound.Route.FALLBACK) {
+            // 内置提示音播放失败 → 回退系统语音，绝不静默失败
             TtsManager.speakNow(ctx, ctx.getString(R.string.ann_low_battery))
         }
         CrashLogger.trace("低电量播报：音源=${route.name}")
@@ -187,7 +185,7 @@ object LowBatteryAnnouncer {
         lastAnnounceAt = 0L
         quietPending = false
         announceCount = 0
-        lastRoute = LowBatterySound.Route.TTS
+        lastRoute = LowBatterySound.Route.FALLBACK
         // 固定到本地白天 12:00：让既有断言与免打扰窗口解耦，任何时刻跑测试结果一致
         val fixed = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 12)

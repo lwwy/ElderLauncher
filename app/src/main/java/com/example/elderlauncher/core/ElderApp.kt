@@ -33,9 +33,7 @@ class ElderApp : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // 低电量播报：把 app 内嵌的提示音安装为默认音源。
-        // 用真实 Application 启动时执行；单测用 android.app.Application 不会走到这里，
-        // 因此单测里 hasCustom 仍为 false、播报回退 TTS，既有断言全部不变。
-        LowBatterySound.installBundled(this)
+        // 清理旧版本可能保留在私有目录的自定义提示音；新版本固定播放 raw 内置音频。
+        LowBatterySound.clearLegacyFile(this)
     }
 }

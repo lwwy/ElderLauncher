@@ -93,13 +93,22 @@ class ElderInCallService : InCallService() {
 
         /** 由 IncomingCallActivity.onCreate / onNewIntent 调用：标记界面已就绪并按最新状态渲染。 */
         internal fun onUiReady(activity: IncomingCallActivity) {
+            CrashLogger.trace(
+                "通话页面 onUiReady：uiLaunchPending=$uiLaunchPending，current=${if (current == null) "无" else "有"}，" +
+                    "taskId=${activity.taskId}"
+            )
             uiLaunchPending = false
             // 竞态防护：通话在 Activity 创建前就已结束，直接关闭，避免残留一张永不消失的卡片
             if (current == null) {
+                CrashLogger.trace("通话页面就绪时当前通话已结束，关闭页面")
                 activity.finish()
                 return
             }
             activityRef = WeakReference(activity)
+            CrashLogger.trace(
+                "通话页面引用已登记：mode=$uiState.mode，号码：${TelecomHelper.maskNumber(uiState.number)}，" +
+                    "taskId=${activity.taskId}"
+            )
             postToUi(activity, uiState)
         }
 
@@ -116,7 +125,11 @@ class ElderInCallService : InCallService() {
 
         /** 接听当前来电（音频通话）。由来电大卡片的绿色按钮调用。 */
         fun answerCurrent() {
-            val call = current ?: return
+            val call = current ?: run {
+                CrashLogger.trace("接听点击被忽略：当前无 Call 对象")
+                return
+            }
+            CrashLogger.trace("接听按钮点击，准备应答当前 Call")
             instance?.let { svc ->
                 svc.announceRunnable?.let(svc.handler::removeCallbacks)
                 svc.announceRunnable = null
@@ -132,7 +145,11 @@ class ElderInCallService : InCallService() {
 
         /** 挂断 / 拒接 / 取消拨号。由通话界面的红色按钮调用，三种场景统一走这里。 */
         fun rejectCurrent() {
-            val call = current ?: return
+            val call = current ?: run {
+                CrashLogger.trace("挂断按钮点击被忽略：当前无 Call 对象")
+                return
+            }
+            CrashLogger.trace("挂断按钮点击，准备 disconnect 当前 Call")
             try {
                 call.disconnect()
                 CrashLogger.trace("已挂断通话")
@@ -146,10 +163,11 @@ class ElderInCallService : InCallService() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        CrashLogger.trace("InCallService 已绑定：通话界面接管生效")
+        CrashLogger.trace("InCallService onCreate：系统通话服务实例已创建")
     }
 
     override fun onDestroy() {
+        CrashLogger.trace("InCallService onDestroy：通话服务实例销毁")
         announceRunnable?.let(handler::removeCallbacks)
         announceRunnable = null
         if (instance === this) instance = null
@@ -160,13 +178,18 @@ class ElderInCallService : InCallService() {
     override fun onCallAudioStateChanged(audioState: CallAudioState?) {
         super.onCallAudioStateChanged(audioState)
         speakerOn = audioState?.route == CallAudioState.ROUTE_SPEAKER
+        CrashLogger.trace("通话音频路由变化：speakerOn=$speakerOn，route=${audioState?.route ?: "未知"}")
         activityRef?.get()?.let { postToUi(it, uiState) }
     }
 
     private val callCallback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
-            if (current !== call) return
+            if (current !== call) {
+                CrashLogger.trace("状态回调忽略：Call 不是当前通话，state=$state")
+                return
+            }
             val mode = CallUiMode.from(state)
+            CrashLogger.trace("Call 状态变化：rawState=$state，mode=$mode，号码：${TelecomHelper.maskNumber(numberFrom(call))}")
             when {
                 CallUiMode.isEnded(state) -> onCallEnded(call)
                 mode != null -> render(call, mode)
@@ -176,8 +199,13 @@ class ElderInCallService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
+        val number = numberFrom(call)
+        CrashLogger.trace("onCallAdded：收到 Call，state=${call.state}，号码：${TelecomHelper.maskNumber(number)}，current=${if (current == null) "无" else "有"}")
         // 多通来电并发时只接管第一路，避免第二路覆盖当前界面 / 造成按钮错乱
-        if (current != null && current !== call) return
+        if (current != null && current !== call) {
+            CrashLogger.trace("忽略第二路 Call：已有当前通话，号码：${TelecomHelper.maskNumber(number)}")
+            return
+        }
         current = call
         incomingAnnounced = false
         call.registerCallback(callCallback)
@@ -185,6 +213,8 @@ class ElderInCallService : InCallService() {
     }
 
     override fun onCallRemoved(call: Call) {
+        val number = numberFrom(call)
+        CrashLogger.trace("onCallRemoved：移除 Call，state=${call.state}，号码：${TelecomHelper.maskNumber(number)}，是否当前=${current === call}")
         super.onCallRemoved(call)
         call.unregisterCallback(callCallback)
         if (current === call) onCallEnded(call)
@@ -207,6 +237,10 @@ class ElderInCallService : InCallService() {
             else -> 0L
         }
         uiState = CallUiState(mode, number, name, slot, startedAt)
+        CrashLogger.trace(
+            "render 通话状态：mode=$mode，号码：${TelecomHelper.maskNumber(number)}，" +
+                "已有页面=${activityRef?.get() != null}，待启动=$uiLaunchPending"
+        )
 
         // 振铃播报：本地 TTS，纯离线；界面先渲染，短暂延迟后再播报，避免号码首位被语音启动吞掉。
         if (mode == CallUiMode.INCOMING && !incomingAnnounced) {
@@ -226,7 +260,10 @@ class ElderInCallService : InCallService() {
             CrashLogger.trace("通话界面已更新：mode=$mode，号码：${TelecomHelper.maskNumber(number)}")
             return
         }
-        if (uiLaunchPending) return
+        if (uiLaunchPending) {
+            CrashLogger.trace("跳过重复启动：通话页面启动请求尚未完成，mode=$mode")
+            return
+        }
 
         uiLaunchPending = true
         val intent = Intent(this, IncomingCallActivity::class.java).apply {
@@ -237,7 +274,10 @@ class ElderInCallService : InCallService() {
         }
         try {
             startActivity(intent)
-            CrashLogger.trace("通话界面已拉起：mode=$mode，号码：${TelecomHelper.maskNumber(number)}")
+            CrashLogger.trace(
+                "通话界面已拉起：mode=$mode，号码：${TelecomHelper.maskNumber(number)}，" +
+                    "flags=${intent.flags}"
+            )
         } catch (e: Exception) {
             uiLaunchPending = false
             CrashLogger.trace("拉起通话界面失败：${e.javaClass.simpleName}: ${e.message}")
@@ -245,6 +285,11 @@ class ElderInCallService : InCallService() {
     }
 
     private fun onCallEnded(call: Call) {
+        val number = numberFrom(call)
+        CrashLogger.trace(
+            "onCallEnded：通话结束，号码：${TelecomHelper.maskNumber(number)}，" +
+                "清理前 current=${if (current == null) "无" else "有"}，页面引用=${if (activityRef?.get() == null) "无" else "有"}"
+        )
         if (current === call) current = null
         uiState = CallUiState(CallUiMode.UNKNOWN)
         uiLaunchPending = false
