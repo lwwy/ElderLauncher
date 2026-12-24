@@ -37,13 +37,19 @@ class StabilityFixes1_5_9Test {
 
     @Test
     fun proximityWakeLock_hasTimeoutAndRenewal() {
-        val s = src("java/com/example/elderlauncher/ui/IncomingCallActivity.kt")
+        val s = codeOnly("java/com/example/elderlauncher/ui/IncomingCallActivity.kt")
         val acquire = s.substringAfter("private fun acquireProximityLock()")
             .substringBefore("private fun renewProximityLock()")
         assertTrue("接近锁必须带超时 acquire，避免异常路径长期黑屏",
             acquire.contains("acquire(PROXIMITY_LOCK_TIMEOUT_MS)"))
-        assertTrue("长通话需续期避免超时后贴近保护失效",
-            s.contains("private fun renewProximityLock()") && s.contains("renewProximityLock()"))
+        assertTrue("接近锁必须关闭引用计数，否则每分钟续期会叠加引用，挂断后仍持续熄屏",
+            acquire.contains("setReferenceCounted(false)"))
+        val renew = s.substringAfter("private fun renewProximityLock()")
+            .substringBefore("private fun releaseProximityLock()")
+        assertTrue("续期必须重新 acquire 带超时的接近锁，避免超时释放后贴近保护失效",
+            renew.contains("lock.acquire(PROXIMITY_LOCK_TIMEOUT_MS)"))
+        assertFalse("续期不得用 isHeld 拦截：上一次超时已自动释放时就再也获取不到",
+            renew.contains("isHeld"))
     }
 
     @Test

@@ -216,12 +216,16 @@ class ElderInCallService : InCallService() {
         CrashLogger.trace("InCallService onDestroy：通话服务实例销毁")
         announceRunnable?.let(handler::removeCallbacks)
         announceRunnable = null
-        if (current != null) {
+        if (instance === this && current != null) {
             // 服务被解绑时可能收不到 onCallRemoved/onStateChanged，兜底清空 Companion，
             // 否则后续所有来电都会被 onCallAdded 的「已有当前通话」分支忽略。
+            // 限定 instance === this：避免旧实例销毁时把新实例已接管的状态一起清掉。
             clearCallState()
             TtsManager.stopSpeaking()
-            CrashLogger.trace("服务销毁：已兜底清空残留的当前通话状态")
+            // 页面此时已没有可操作的 Call，按钮会变成空操作；一并关闭，避免老人卡在死界面。
+            activityRef?.get()?.finish()
+            activityRef = null
+            CrashLogger.trace("服务销毁：已兜底清空残留的当前通话状态并关闭通话页")
         }
         if (instance === this) instance = null
         super.onDestroy()

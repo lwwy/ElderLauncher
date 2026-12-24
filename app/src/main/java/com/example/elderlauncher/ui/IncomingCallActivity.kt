@@ -413,7 +413,12 @@ class IncomingCallActivity : AppCompatActivity() {
             proximityWakeLock = pm.newWakeLock(
                 PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
                 "ElderLauncher:CallProximity"
-            )
+            ).apply {
+                // 关闭引用计数：本锁只由本页持有，续期应当是「刷新超时」而非叠加引用。
+                // 默认引用计数下每分钟 acquire 一次会累积引用，挂断只 release 一次，
+                // 残留引用各自带 10 分钟超时，导致挂断后手靠近传感器屏幕仍被关闭。
+                setReferenceCounted(false)
+            }
             proximityWakeLock?.acquire(PROXIMITY_LOCK_TIMEOUT_MS)
         } catch (e: Exception) {
             proximityWakeLock = null
@@ -424,7 +429,9 @@ class IncomingCallActivity : AppCompatActivity() {
     private fun renewProximityLock() {
         val lock = proximityWakeLock ?: return
         try {
-            if (lock.isHeld) lock.acquire(PROXIMITY_LOCK_TIMEOUT_MS)
+            // 非引用计数模式下重复 acquire 只刷新超时；这里不判断是否仍持有，
+            // 以便上一次超时已自动释放时也能重新获取，长通话中途不会静默失去贴近保护。
+            lock.acquire(PROXIMITY_LOCK_TIMEOUT_MS)
         } catch (_: Exception) {
         }
     }

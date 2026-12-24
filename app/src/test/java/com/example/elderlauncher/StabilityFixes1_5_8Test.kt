@@ -86,6 +86,10 @@ class StabilityFixes1_5_8Test {
         val destroy = src.substringAfter("override fun onDestroy()")
             .substringBefore("/** 音频路由变化")
         assertTrue("服务销毁时须兜底清残留状态", destroy.contains("clearCallState()"))
+        assertTrue("服务销毁时须限定当前实例，避免旧实例清掉新实例的状态",
+            destroy.contains("instance === this"))
+        assertTrue("服务销毁时须关闭残留的通话页，避免老人卡在无法操作的界面",
+            destroy.contains("activityRef?.get()?.finish()"))
     }
 
     @Test
