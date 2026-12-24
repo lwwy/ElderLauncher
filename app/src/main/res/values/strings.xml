@@ -26,7 +26,9 @@
     <string name="camera_unavailable">这台设备没有可用的相机，请从相册选择图片</string>
     <string name="album_unavailable">未找到可选取图片的应用，请改用拍照</string>
     <string name="contact_saved">已保存</string>
+    <string name="contact_save_failed">保存失败，请重试</string>
     <string name="contact_deleted">已删除</string>
+    <string name="contact_delete_failed">删除失败，请重试</string>
     <string name="edit_contact">编辑</string>
 
     <string name="settings_title">设置</string>

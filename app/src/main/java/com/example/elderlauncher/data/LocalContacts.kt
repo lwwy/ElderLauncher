@@ -46,23 +46,26 @@ object LocalContacts {
         } catch (_: Exception) { null }
     }
 
-    /** 同步落盘：保存联系人后立即与头像转正保持一致，避免进程被杀时「头像已换、记录未写」 */
+    /** 同步落盘并返回提交结果：只有写入成功，调用方才继续转正头像，避免「头像已换、记录未写」 */
     @SuppressLint("ApplySharedPref")
-    fun set(ctx: Context, i: Int, c: Contact) {
-        sp(ctx).edit().putString(key(i), json(c)).commit()
+    fun set(ctx: Context, i: Int, c: Contact): Boolean {
+        if (i !in 0 until COUNT) return false
+        return sp(ctx).edit().putString(key(i), json(c)).commit()
     }
 
-    fun delete(ctx: Context, i: Int) {
-        removeRecord(ctx, i)
+    /** 只有记录删除成功才清理头像，避免「记录还在、头像没了」 */
+    fun delete(ctx: Context, i: Int): Boolean {
+        if (i !in 0 until COUNT) return false
+        if (!removeRecord(ctx, i)) return false
         avatarFile(ctx, i).delete()
         discardPendingAvatar(ctx, i)
-        if (i in 0 until COUNT) avatarCache[i] = null
+        avatarCache[i] = null
+        return true
     }
 
     @SuppressLint("ApplySharedPref")
-    private fun removeRecord(ctx: Context, i: Int) {
+    private fun removeRecord(ctx: Context, i: Int): Boolean =
         sp(ctx).edit().remove(key(i)).commit()
-    }
 
     /**
      * 交换两个槽位（联系人 + 头像），用于设置页的排序。

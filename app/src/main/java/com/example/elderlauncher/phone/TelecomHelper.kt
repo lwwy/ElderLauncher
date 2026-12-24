@@ -2,6 +2,7 @@ package com.example.elderlauncher.phone
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Bundle
@@ -44,19 +45,23 @@ object TelecomHelper {
      *
      * 本应用为默认电话候选声明了 ACTION_CALL + tel:，因此发出的 ACTION_CALL 必须
      * 显式排除自身包，否则系统会把它解析回本应用（号码丢失 / 自递归，见 P1FixesTest）。
-     * 若设备上没有第二个拨号器（external 为 null），则不设包，交给系统默认路由。
+     * 若设备上找不到第二个拨号器（external 为 null）且本应用已是默认电话应用，
+     * 先走 TelecomManager 系统通道兜底；仍不可用时才交给系统默认路由。
      */
     fun placeCall(context: Context, number: String) {
         if (number.isBlank()) return
         try {
+            val extras = Bundle().apply {
+                // 官方免提参数，交给系统在通话建立时自动开免提
+                putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
+            }
             val intent = Intent(Intent.ACTION_CALL, telUri(number)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtras(Bundle().apply {
-                    // 官方免提参数，交给系统在通话建立时自动开免提
-                    putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
-                })
+                putExtras(extras)
             }
-            externalCallHandler(context, intent)?.let(intent::setPackage)
+            val external = externalCallHandler(context, intent)
+            if (external == null && placeCallAsDefaultDialer(context, number, extras)) return
+            external?.let(intent::setPackage)
             context.startActivity(intent)
             CrashLogger.trace("ACTION_CALL 直拨发起，拨打号码：${maskNumber(number)}")
         } catch (e: Exception) {
@@ -66,6 +71,34 @@ object TelecomHelper {
                 )
             )
             dial(context, number)
+        }
+    }
+
+    /**
+     * 一键拨号兜底：没有外部拨号器时，隐式 ACTION_CALL 在「本应用是默认电话应用」
+     * 场景下会解析回自身而被转发逻辑拦住。此时应用本身已具备系统默认拨号身份，
+     * 直接经 TelecomManager 交给系统电信服务即可，无需再依赖另一款拨号器。
+     * 仅在该边缘分支调用；正常路径仍显式转发外部拨号器，行为不变。
+     */
+    private fun placeCallAsDefaultDialer(context: Context, number: String, extras: Bundle): Boolean {
+        if (context.checkSelfPermission(android.Manifest.permission.CALL_PHONE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        val telecom = context.getSystemService(TelecomManager::class.java) ?: return false
+        if (telecom.defaultDialerPackage != context.packageName) return false
+        return try {
+            telecom.placeCall(telUri(number), extras)
+            CrashLogger.trace("无外部拨号器，默认电话应用经 TelecomManager 拨出：${maskNumber(number)}")
+            true
+        } catch (e: Exception) {
+            CrashLogger.trace(
+                CrashLogger.redactPhoneNumbers(
+                    "TelecomManager 兜底拨号失败：${e.javaClass.name}: ${e.message}"
+                )
+            )
+            false
         }
     }
 

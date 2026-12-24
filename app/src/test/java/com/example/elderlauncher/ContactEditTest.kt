@@ -59,6 +59,20 @@ class ContactEditTest {
         ShadowDialog.getShownDialogs().lastOrNull() as? android.app.AlertDialog
 
     @Test
+    fun setAndDelete_returnCommitResult() {
+        assertTrue("有效槽位保存应返回成功", LocalContacts.set(app, 0, LocalContacts.Contact("张三", "10086")))
+        assertNotNull(LocalContacts.get(app, 0))
+        assertTrue("有效槽位删除应返回成功", LocalContacts.delete(app, 0))
+        assertNull(LocalContacts.get(app, 0))
+
+        assertFalse(
+            "非法槽位不应写入",
+            LocalContacts.set(app, -1, LocalContacts.Contact("无效", "10086"))
+        )
+        assertFalse("非法槽位不应删除", LocalContacts.delete(app, LocalContacts.COUNT))
+    }
+
+    @Test
     fun delete_cancelKeepsContact() {
         LocalContacts.set(app, 0, LocalContacts.Contact("张三", "10086"))
         val activity = launchEdit(0)

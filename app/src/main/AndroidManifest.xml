@@ -25,10 +25,24 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!-- Android 11+ 包可见性：不声明的话 queryIntentServices 看不到其他应用的
-         TTS 引擎服务，会误判为「系统没有语音引擎」导致播报不可用。 -->
+         TTS 引擎服务，会误判为「系统没有语音引擎」导致播报不可用。
+         DIAL / CALL 查询用于一键拨号时查找系统电话应用：缺了它们，
+         queryIntentActivities 会返回空，默认电话应用场景下隐式 ACTION_CALL
+         可能解析回本应用，导致电话打不出去。 -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.CALL" />
+            <data android:scheme="tel" />
         </intent>
     </queries>
 

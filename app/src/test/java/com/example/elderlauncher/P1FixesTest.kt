@@ -246,8 +246,17 @@ class P1FixesTest {
         )
         assertTrue(
             "placeCall 必须显式排除自身包，避免 ACTION_CALL 解析回本应用",
-            helperSource.contains("externalCallHandler(context, intent)?.let(intent::setPackage)")
+            helperSource.contains("external?.let(intent::setPackage)")
         )
+    }
+
+    @Test
+    fun manifest_declaresDialerVisibilityQueries() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val queries = manifest.substringAfter("<queries>").substringBefore("</queries>")
+        assertTrue("Android 11+ 必须能查询外部 DIAL 拨号器", queries.contains("android.intent.action.DIAL"))
+        assertTrue("Android 11+ 必须能查询外部 CALL 拨号器", queries.contains("android.intent.action.CALL"))
+        assertTrue("DIAL 查询必须覆盖 tel 号码", queries.contains("android:scheme=\"tel\""))
     }
 
     // ------------------------------------------------------------ P2-5 文案

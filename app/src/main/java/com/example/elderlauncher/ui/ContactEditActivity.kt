@@ -230,7 +230,10 @@ open class ContactEditActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.contact_empty_phone, Toast.LENGTH_SHORT).show()
             return
         }
-        LocalContacts.set(this, slot, LocalContacts.Contact(name, phone))
+        if (!LocalContacts.set(this, slot, LocalContacts.Contact(name, phone))) {
+            Toast.makeText(this, R.string.contact_save_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
         // 联系人记录写入成功后，才把待提交头像原子转正为正式头像
         val avatarOk = LocalContacts.commitPendingAvatar(this, slot)
         Toast.makeText(
@@ -254,9 +257,12 @@ open class ContactEditActivity : AppCompatActivity() {
             .setMessage(msg)
             .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
             .setPositiveButton(R.string.delete_contact) { _, _ ->
-                LocalContacts.delete(this, slot)
-                Toast.makeText(this, R.string.contact_deleted, Toast.LENGTH_SHORT).show()
-                finish()
+                if (LocalContacts.delete(this, slot)) {
+                    Toast.makeText(this, R.string.contact_deleted, Toast.LENGTH_SHORT).show()
+                    finish()
+                } else {
+                    Toast.makeText(this, R.string.contact_delete_failed, Toast.LENGTH_SHORT).show()
+                }
             }
             .show()
     }
