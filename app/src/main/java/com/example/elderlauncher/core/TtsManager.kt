@@ -60,6 +60,13 @@ object TtsManager {
         emptyList()
     }
 
+    /**
+     * 初始化可能被首页预热（Handler）与闹钟/广播无头进程并发触发：
+     * 不同步会导致创建两个 TextToSpeech 实例、先创建的泄漏且回调里 tts 被覆盖。
+     * 用实例锁串行化 init / speak / speakNow / stop / shutdown；JVM 锁可重入，
+     * 因此同线程回调 flushPending 不会死锁。
+     */
+    @Synchronized
     fun init(context: Context) {
         if (tts != null) return
         lastError = null
@@ -165,6 +172,7 @@ object TtsManager {
         putInt("streamType", AudioManager.STREAM_ALARM)
     }
 
+    @Synchronized
     private fun flushPending() {
         val text = pending ?: return
         pending = null
@@ -177,6 +185,7 @@ object TtsManager {
 
     fun isReady(): Boolean = ready
 
+    @Synchronized
     fun speak(text: String) {
         if (!ready) {
             pending = text
@@ -193,6 +202,7 @@ object TtsManager {
      * 在 TTS 尚未初始化（如广播接收器内、或上次初始化失败）时也能播报。
      * 失败后再次调用会重新初始化，不会永久卡死。
      */
+    @Synchronized
     fun speakNow(context: Context, text: String) {
         pending = text
         if (tts == null) {
@@ -205,6 +215,7 @@ object TtsManager {
     }
 
     /** 立即打断当前播报（接听 / 挂断 / 退出通话时调用），避免残留语音影响通话声音。 */
+    @Synchronized
     fun stopSpeaking() {
         pending = null
         try {
@@ -213,6 +224,7 @@ object TtsManager {
         }
     }
 
+    @Synchronized
     fun shutdown() {
         try {
             tts?.shutdown()

@@ -35,7 +35,8 @@ import java.io.File
  *  4. 快速拒接后由 onCallEnded 统一清理，不再残留延迟播报；
  *  5. 低电量提醒状态跨进程持久化、时钟回拨钳制；
  *  6. 通话计时使用单调时钟；
- *  7. 低电量哨兵满电/充电不唤醒（在 LowBatteryAlarmSchedulerTest 覆盖）。
+ *  7. 低电量哨兵满电/充电不唤醒（在 LowBatteryAlarmSchedulerTest 覆盖）；
+ *  8. API 24 兼容：头像移动不依赖 API 26 的 NIO 文件接口。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -327,5 +328,21 @@ class StabilityFixesTest {
             serviceSrc.contains("startedAtForActive()") && serviceSrc.contains("SystemClock.elapsedRealtime()"))
         assertTrue("接通起点需在 Companion 中保留以抗服务重建",
             serviceSrc.contains("@Volatile") && serviceSrc.contains("activeStartedAtMillis"))
+    }
+
+    // ------------------------------------------------------------------ 7. API 24 兼容
+
+    @Test
+    fun localContacts_moveAtomic_isCompatibleWithApi24() {
+        val src = File("src/main/java/com/example/elderlauncher/data/LocalContacts.kt").readText()
+        assertFalse("不得导入 API 26 才有的 java.nio.file",
+            src.contains("import java.nio.file."))
+        assertFalse("不得调用 Files.move", src.contains("Files.move("))
+        assertFalse("不得使用 StandardCopyOption", src.contains("StandardCopyOption"))
+        assertFalse("不得捕获 AtomicMoveNotSupportedException",
+            src.contains("AtomicMoveNotSupportedException"))
+        assertFalse("不得调用 File.toPath()", src.contains(".toPath("))
+        assertTrue("应使用 API 24+ 可用的 File.renameTo 完成同目录原子移动",
+            src.contains("from.renameTo(to)"))
     }
 }

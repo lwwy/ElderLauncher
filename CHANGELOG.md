@@ -5,13 +5,89 @@
 
 ## 当前状态
 
-- 最新版本：**1.5.7**（`versionCode = 55`），可直接覆盖安装 1.5.6（固定 debug 签名）
-- 最新提交：本次推送的 1.5.7 稳定性与功耗修复
+- 最新版本：**1.5.9**（`versionCode = 57`），可直接覆盖安装 1.5.8（固定 debug 签名）
+- 最新提交：1.5.9 全仓复核修复与冗余清理
 - 回滚标记点：
   - `rollback-proximity-ready`：贴近保护改造前的稳定点；
   - `rollback-pre-proximity`：后续传感器预览改造前的备用点。
-- 最新单元测试：202 项全部通过；`assembleDebug` BUILD SUCCESSFUL。
-- 应用包名：`com.example.elderlauncher`
+- 最新单元测试：**214 项全部通过**；`lintDebug`（0 Error）与 `assembleDebug` BUILD SUCCESSFUL。
+- 应用包名：`com.example.elderlauncher`；ABI：仅 `arm64-v8a`（自用，不上架）
+
+---
+
+## 1.5.9（versionCode 57）：全仓复核修复与冗余清理
+
+在全仓复核后修复 4 项 P1、4 项 P2，并清理 lint 报出的冗余资源与死代码。可直接覆盖安装 1.5.8。
+
+### P1 修复
+
+| # | 问题 | 修复内容 |
+|---|---|---|
+| 1 | 来电期间旋转屏幕 / 重建 Activity 掐断真实播报且不重播 | `IncomingCallActivity.onDestroy` 仅在 `mockMode` 时调 `stopMockCallAudio()`；真机页面销毁不再停掉服务侧正在播报的姓名（`incomingAnnounced` 已置位，服务不会重播）。 |
+| 2 | 预览切真实来电时 `resetCallUiState()` 仍可能掐断服务播报 | `resetCallUiState()` 彻底不再调用 `TtsManager.stopSpeaking()`，只停预览铃声与异步任务；预览内部动作（点接听、预览退出）仍由 `stopMockCallAudio()` 停 TTS，服务侧 `speak()` 的 `QUEUE_FLUSH` 会自然覆盖预览播报。 |
+| 3 | 贴近保护 WakeLock 无超时 | `acquireProximityLock()` 改为带超时的 `acquire(PROXIMITY_LOCK_TIMEOUT_MS)`（10 分钟），并在通话计时器里每分钟续期，避免异常漏释放导致屏幕长期无法点亮、长通话保护提前失效。 |
+| 4 | 仅 arm64-v8a 的 ABI 与 minSdk=24 的取舍 | 用户拍板：**自用仅 arm64-v8a，不上架**，`abiFilters` 与 `minSdk` 保持不变；`BatteryLife`（Play 商店政策）提示同样不适用。 |
+
+### P2 修复
+
+| # | 问题 | 修复内容 |
+|---|---|---|
+| 5 | Android 11+ 自启动直达预检失效 | `PermissionSection.openAutostart()` 去掉 `resolveActivity` 预检，直接尝试启动显式 `ComponentName` 并 `try-catch` 顺延；避免包可见性下全部厂商入口被误判为不可用而退到应用详情页。 |
+| 6 | 联系人保存异步、头像转正同步 | `LocalContacts.set()` 改同步 `commit()`；保存姓名/号码后立即与头像转正保持一致，避免进程被杀时「头像已换、记录丢失」产生孤立头像。 |
+| 7 | 依赖 Material 私有 drawable | `settings_switch_thumb_selector.xml` 引用的 4 个 `@drawable/mtrl_switch_thumb_*` 改为本地自包含的 `elder_switch_thumb_*` 矢量与动画资源，配本地 `elder_switch_morph` 插值器（路径/时长取自 Material 1.12.0，Apache 2.0），视觉与 morph 动画保持一致，消除 4 条 `PrivateResource` 警告。 |
+| 8 | TTS 并发初始化竞态 | `TtsManager` 的 `init` / `speak` / `speakNow` / `stopSpeaking` / `shutdown` / `flushPending` 加 `@Synchronized`，防止首页预热与闹钟/广播无头进程并发创建多个 `TextToSpeech` 实例或互相覆盖 `pending`。 |
+
+### 冗余清理
+
+- 删除 11 个未使用资源：3 个 `dimen`、5 个 `string`、`style.SetListValue`、`color/tone_secondary_text.xml`。
+- 删除 `AnnounceSection` 中无调用方的 `testAnnounce()` / `showTtsDialog()` / `openTtsSettings()` 及配套的 7 个 `tts_*` 字符串；`playLowBatteryPreview()` 的内置音失败回退 TTS 路径保留。
+- 清理过时注释：`activity_home.xml` 不存在的「视频通话开关」、`app/build.gradle.kts` 关于 `userId/userSig` 的旧说明。
+- `CrashLogger.exportPendingCrashes()` 单次最多导出 5 个崩溃文件，并按 `MAX_CRASH_FILES = 8` 淘汰最旧的崩溃文件（含 `.done`）；`crashFiles()` 不再把 `.done` 列入诊断报告。
+
+### 验证
+
+- 新增 `StabilityFixes1_5_9Test.kt`（6 项），更新 `StabilityFixes1_5_8Test` 中 TTS 清理断言；`lintDebug` 0 Error、Warning 从 35 降到 19（`PrivateResource` / `WakelockTimeout` / `UnusedResources` 全部归零；剩余 2 条 `ApplySharedPref` 为刻意同步提交、1 条 `BatteryLife` 因自用不上架不适用），`testDebugUnitTest` **214 项全部通过**，`assembleDebug` 成功。
+
+改动文件：`IncomingCallActivity.kt`、`TtsManager.kt`、`PermissionSection.kt`、`LocalContacts.kt`、`CrashLogger.kt`、`AnnounceSection.kt`、`settings_switch_thumb_selector.xml`、4 个新增 drawable + 1 个新增 interpolator、`dimens.xml`、`strings.xml`、`styles.xml`、`color/tone_secondary_text.xml`（删除）、`activity_home.xml`、`activity_announce.xml`、`app/build.gradle.kts`、`StabilityFixes1_5_8Test.kt`、`StabilityFixes1_5_9Test.kt`、`CHANGELOG.md`。
+
+---
+
+## 1.5.8（versionCode 56）：API 24 兼容性回退与稳定性复核修复
+
+修复 1.5.7 在 **Android 7.0 / 7.1（API 24/25）** 上的闪退回退；与 `minSdk = 24` 重新保持一致。可直接覆盖安装 1.5.7。
+
+### 问题根因
+
+1.5.7 为保证头像交换与转正的原子性，在 `LocalContacts.moveAtomic()` 中引入了 `File.toPath()`、`java.nio.file.Files.move()`、`StandardCopyOption` 与 `AtomicMoveNotSupportedException`——这些类/方法均为 **API 26 新增**，`compileSdk = 34` 让编译通过，Robolectric 跑在桌面 JVM 上也全绿，但在 API 24/25 真机上会抛 `NoSuchMethodError` / `NoClassDefFoundError`（属于 `Error`，`catch (Exception)` 无法捕获），直接闪退。
+
+触发路径：设置页「上移/下移」排序（两槽位任一有头像时）、编辑联系人换头像后点「保存」（存在待提交头像时）。
+
+### 修复内容
+
+- `LocalContacts.moveAtomic()` 移除全部 `java.nio.file` 依赖，改用同目录 `File.renameTo()` + 结果校验：同分区同目录底层即 `rename(2)` 系统调用，目标存在时原子替换，**API 24+ 全兼容**。
+- `LocalContacts.swapAvatarAtomic()` 修正 `finally` 无条件删除 `tmpA` 的风险：用 `tmpAHoldsA` 标记跟踪临时文件是否仍持有原头像，仅在移走或回滚成功后清理，避免中途异常把已挪入临时文件的头像抹掉。
+- `commitPendingAvatar()` 的 `finally` 补充安全说明：`pending` 在转正成功前始终保留完整副本，清理 `staging` 不会造成数据丢失。
+- 新增 `StabilityFixesTest.localContacts_moveAtomic_isCompatibleWithApi24` 静态源码断言，防止再次引入 API 26 NIO 接口；CI 已有 `./gradlew lintDebug` 门禁（`NewApi` Error 会直接阻断出包）。
+
+### 验证
+
+- `./gradlew lintDebug`：**0 Error**（修复前为 8 个 `NewApi` Error）。
+- `./gradlew testDebugUnitTest`：全量 **208 项通过，0 失败**。
+- `./gradlew assembleDebug`：BUILD SUCCESSFUL。
+
+### 补充：5 项稳定性复核修复（同批并入 1.5.8）
+
+| # | 级别 | 问题 | 修复内容 |
+|---|---|---|---|
+| 1 | P1 | 真实来电可能被自己掐断播报 | `IncomingCallActivity.resetCallUiState()` 记录 `wasMock` 后拆分音频清理：`stopMockRingtone()` / `stopMockAnnounce()` 无条件执行，`TtsManager.stopSpeaking()` 仅在从预览切走时执行；真机分支不再掐断服务侧 600ms 延迟播报（低端机建页可能超过 600ms）。 |
+| 2 | P1 | 通话计时锚点未随新通话重置 | `ElderInCallService.onCallAdded()` 接管新 Call 时 `activeStartedAtMillis = 0L`，并撤销上通可能残留的延迟播报，避免结束回调遗漏时沿用旧锚点显示几小时时长或串音。 |
+| 3 | P1 | 拒接兜底在服务已销毁时不生效 | 抽出 Companion `clearCallState()`（清空 `current`、`uiState`、`uiLaunchPending`、`incomingAnnounced`、`defaultSpeakerApplied`、`activeStartedAtMillis`）；`rejectCurrent()` 在 `instance==null` 时直接兜底清空并停 TTS，`onDestroy()` 若 `current!=null` 同样兜底清理，避免后续所有来电被「已有当前通话」分支忽略。 |
+| 4 | P2 | 跨进程残留待提交头像 | `ContactEditActivity.onCreate()` 冷启动（`savedInstanceState==null`）先 `discardPendingAvatar()`，且不再回退固定路径；选图按 Home 后进程被杀不会再显示上次未保存照片，点保存也不会把它转正。旋转重建仍有实例状态恢复。 |
+| 5 | P2 | `ensureScheduled` 的 FLAG_NO_CREATE 判断不可靠 | 闹钟触发后 PendingIntent 通常仍在缓存，原判断会误判「已排」。改为持久化下次触发时刻 `Prefs.LOW_BATTERY_NEXT_ALARM_AT`：`ensureScheduled()` 仅在未到期时跳过、过期即补武装；`BootReceiver` 与设置页开关改走幂等 `scheduleNext()` / `cancel()`，桌面 onResume 仍保留防饥饿语义。 |
+
+补充验证：新增 `StabilityFixes1_5_8Test.kt`（4 项）与 `LowBatteryAlarmSchedulerTest.ensureScheduled_recoversWhenTriggerExpiredButPendingIntentCached`（1 项），`StabilityFixesTest.kt` 增加 API 24 断言；合计 **208 项测试通过**，`lintDebug` 0 Error。
+
+改动文件：`LocalContacts.kt`、`IncomingCallActivity.kt`、`ElderInCallService.kt`、`ContactEditActivity.kt`、`LowBatteryAlarmScheduler.kt`、`BootReceiver.kt`、`AnnounceSection.kt`、`Prefs.kt`、`app/build.gradle.kts`、`StabilityFixesTest.kt`、`StabilityFixes1_5_8Test.kt`、`LowBatteryAlarmSchedulerTest.kt`、`CHANGELOG.md`。
 
 ---
 
@@ -24,7 +100,7 @@
 | # | 问题 | 修复内容 |
 |---|---|---|
 | 1 | **通话预览污染真实来电界面** | `IncomingCallActivity` 抽出 `resetCallUiState()` 与 `enterPreview()`；`onNewIntent` 先无条件清除预览铃声、600ms 播报、自动接通/挂断任务、TTS、`mockState`、`btnAnswer.isClickable` 与贴近变暗，再按新 Intent 分流；真机分支显式 `mockMode=false`，按钮恢复真实接听/挂断。 |
-| 2 | **头像在点击「保存」前就已写入** | 相册/拍照回调改为只写 `cacheDir/pending_avatar_$slot.jpg` 待提交临时文件并在预览中优先显示；`save()` 仅在联系人写入成功后原子转正（同目录 `ATOMIC_MOVE`）；返回、系统返回键、删除时丢弃临时文件，不再出现「取消仍替换头像」或「新增取消留下孤立头像」。配置变更重建时临时文件仍可恢复。 |
+| 2 | **头像在点击「保存」前就已写入** | 相册/拍照回调改为只写 `cacheDir/pending_avatar_$slot.jpg` 待提交临时文件并在预览中优先显示；`save()` 仅在联系人写入成功后转正（1.5.7 使用 `ATOMIC_MOVE`，该实现已在 1.5.8 回退为 `File.renameTo()`）；返回、系统返回键、删除时丢弃临时文件，不再出现「取消仍替换头像」或「新增取消留下孤立头像」。配置变更重建时临时文件仍可恢复。 |
 | 3 | **联系人排序可能姓名、号码与头像错配** | `LocalContacts.swap()` 加 `@Synchronized`：先做 `fa → tmp → fb` 的原子头像交换并带失败回滚，任一步失败立即中止、**不再吞异常继续改姓名/号码**；随后用单次 `sp.edit().commit()` 原子提交两条记录，提交失败回滚头像。`delete()` 的 `removeRecord()` 同步改为 `commit()`。 |
 | 4 | **快速拒接后仍播报「某某打来电话，请接听」** | `ElderInCallService.rejectCurrent()` 不再提前把 `current` 置空，仅执行 `call.disconnect()`，由 `onCallEnded()` 统一取消 600ms 延迟播报、停 TTS、关闭界面、清 `uiLaunchPending` 等标志；`disconnect()` 抛异常时兜底调用 `onCallEnded()`。 |
 

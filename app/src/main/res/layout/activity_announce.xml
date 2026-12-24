@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 设置 → 语音播报 二级页：低电量播报开关、试听与 TTS 引导 -->
+<!-- 设置 → 语音播报 二级页：低电量播报开关与试听 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

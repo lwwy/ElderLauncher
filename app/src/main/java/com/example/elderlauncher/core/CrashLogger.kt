@@ -32,6 +32,10 @@ object CrashLogger {
     private const val DIR_NAME = "crash"
     private const val TRACE_FILE = "trace.log"
     private const val MAX_TRACE_BYTES = 128 * 1024
+    /** 私有目录内最多保留的崩溃文件数（含已导出的 .done），避免长期累积 */
+    private const val MAX_CRASH_FILES = 8
+    /** 单次启动最多导出的崩溃文件数，避免一次把「下载」目录刷满 */
+    private const val MAX_EXPORT_PER_START = 5
 
     private const val PREFS = "elder_crash_debug"
     private const val KEY_SESSION_PENDING = "session_pending"
@@ -226,12 +230,20 @@ object CrashLogger {
             val files = names.map { File(dir, it) }
                 .filter { it.isFile && it.name.startsWith("crash-") && it.name.endsWith(".txt") }
                 .sortedBy { it.lastModified() }
+                .takeLast(MAX_EXPORT_PER_START)
             for (f in files) {
                 if (exportToDownloads(context, f)) {
                     result.add(f.name)
                     // 导出成功则改名，避免下次重复导出
                     f.renameTo(File(dir, f.name + ".done"))
                 }
+            }
+            // 超出上限时按时间淘汰最旧的崩溃文件（含已导出的 .done）
+            val all = dir.list()?.map { File(dir, it) }
+                ?.filter { it.isFile && it.name.startsWith("crash-") }
+                ?.sortedBy { it.lastModified() } ?: emptyList()
+            if (all.size > MAX_CRASH_FILES) {
+                all.take(all.size - MAX_CRASH_FILES).forEach { it.delete() }
             }
         } catch (_: Throwable) {
         }
@@ -275,12 +287,14 @@ object CrashLogger {
         "(读取轨迹失败)"
     }
 
-    /** 现有的崩溃文件（按文件名倒序），供诊断报告列出 */
+    /** 现有的崩溃文件（按文件名倒序，不含已导出的 .done），供诊断报告列出 */
     internal fun crashFiles(ctx: Context): List<File> = try {
-        (dirFor(ctx).list() ?: emptyArray())
-            .filter { it.startsWith("crash-") }
+        val dir = dirFor(ctx)
+        (dir.list() ?: emptyArray())
+            .filter { it.startsWith("crash-") && it.endsWith(".txt") }
             .sortedDescending()
-            .map { File(dirFor(ctx), it) }
+            .take(MAX_CRASH_FILES)
+            .map { File(dir, it) }
     } catch (_: Throwable) {
         emptyList()
     }

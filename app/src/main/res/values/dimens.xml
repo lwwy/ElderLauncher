@@ -7,7 +7,6 @@
     -->
     <dimen name="textDisplay">64sp</dimen>   <!-- 首页时间大字 -->
     <dimen name="textMega">52sp</dimen>      <!-- 电量数字 -->
-    <dimen name="textTitle">36sp</dimen>     <!-- 页面主标题 -->
     <dimen name="textHeadline">30sp</dimen>  <!-- 二级标题、主按钮 -->
     <dimen name="textSection">22sp</dimen>   <!-- 设置页行标题 -->
     <dimen name="textBody">20sp</dimen>      <!-- 正文、联系人姓名 -->
@@ -18,13 +17,10 @@
     <dimen name="textCaption">14sp</dimen>   <!-- 说明文字 -->
 
     <!--
-      圆角令牌（对齐 M3 shape scale：none / small / medium / large）。
-      首页卡片刻意用 0dp 直角——与老人的"纸质相框"认知一致，也避免照片
-      在圆角处露出卡片底色。
+      圆角令牌：首页卡片刻意用 0dp 直角——与老人的"纸质相框"认知一致，
+      也避免照片在圆角处露出卡片底色。
     -->
     <dimen name="cornerNone">0dp</dimen>
-    <dimen name="cornerMedium">12dp</dimen>
-    <dimen name="cornerLarge">16dp</dimen>
 
     <!-- 桌面联系人卡片高度：接近正方形（宽度随屏自适应约 160~186dp），
          下方容器不再撑满整屏，底部自然留白，对齐适老化桌面的视觉比例。 -->

@@ -69,7 +69,6 @@ internal class PermissionSection(private val activity: AppCompatActivity) {
 
     /** 打开国产 ROM 的自启动管理页；都不匹配时退到应用详情页 */
     private fun openAutostart() {
-        val pm = activity.packageManager
         val targets = listOf(
             ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
             ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
@@ -80,14 +79,15 @@ internal class PermissionSection(private val activity: AppCompatActivity) {
             ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartActivity")
         )
         for (cn in targets) {
+            // 不做 resolveActivity 预检：Android 11+ 包可见性下，未声明 <queries> 的厂商包
+            // 会让预检恒返回 null，导致所有直达入口被误跳过、只能退到应用详情页。
+            // 显式 ComponentName 的 startActivity 不受该限制，直接尝试、失败即顺延下一个。
             val intent = Intent().setComponent(cn)
-            if (intent.resolveActivity(pm) != null) {
-                try {
-                    activity.startActivity(intent)
-                    Toast.makeText(activity, R.string.autostart_opened, Toast.LENGTH_LONG).show()
-                    return
-                } catch (_: Exception) {
-                }
+            try {
+                activity.startActivity(intent)
+                Toast.makeText(activity, R.string.autostart_opened, Toast.LENGTH_LONG).show()
+                return
+            } catch (_: Exception) {
             }
         }
         // 回退：打开应用详情，手动开启自启动 / 后台运行

@@ -41,12 +41,10 @@
 
     <!-- 桌面入口设置：隐藏/恢复首页右上角齿轮 -->
     <string name="set_hide_settings">隐藏设置入口</string>
-    <string name="set_hide_settings_tip">开启后，首页右上角的设置图标将隐藏。需要设置时，连点屏幕时间区域 5 下即可进入</string>
 
     <string name="set_default_launcher">设为默认桌面</string>
     <string name="set_default_tip">点一下，在系统设置里把“老人桌面”勾选为默认主屏幕，开机即进入本应用</string>
     <string name="restore_system_home">恢复系统桌面</string>
-    <string name="restore_system_home_tip">打开系统设置，把默认桌面改回手机原来的桌面。系统不允许应用自行取消，需要你手动选择</string>
     <string name="restore_system_home_guide">已打开系统设置，请把默认桌面选择为系统桌面（应用无法自行取消）</string>
     <string name="restore_system_home_already">当前已不是默认桌面，无需操作</string>
     <!-- 设为默认桌面：多路径引导与结果反馈（修复「点了没反应」） -->
@@ -59,13 +57,6 @@
     <string name="ann_low_battery">电量不足，请插上充电器</string>
     <string name="test_playing">正在播放测试语音…</string>
     <string name="tts_unavailable">系统语音引擎不可用，请到系统设置里检查「文字转语音」输出</string>
-    <string name="tts_no_engine">这台手机没有安装语音引擎，点击「去设置」安装或开启一个语音引擎（如“系统语音引擎”“Google 文字转语音”）</string>
-    <string name="tts_no_lang">语音引擎缺少中文语音数据，播报可能没有声音。点击「去设置」下载中文语音包</string>
-    <string name="tts_failed_title">语音播报不可用</string>
-    <string name="tts_go_settings">去设置</string>
-    <string name="tts_cancel">知道了</string>
-    <string name="tts_retry">重试</string>
-    <string name="tts_retrying">正在重新连接语音引擎…</string>
 
     <!-- 低电量播报：固定使用应用内置提示音；播放失败时回退系统 TTS -->
     <string name="move_up">上移</string>
@@ -75,7 +66,6 @@
 
     <!-- 常用联系人管理（设置页） -->
     <string name="set_fav_title">常用联系人</string>
-    <string name="contacts_edit_tip">点「编辑」可修改联系人的姓名、号码和头像</string>
     <string name="fav_not_set">未添加</string>
 
     <!-- 设置分区标题 -->
@@ -91,11 +81,9 @@
 
     <!-- 自启动 / 后台运行：国产 ROM 需放行，开机广播与低电量广播才能可靠送达 -->
     <string name="btn_autostart">自启动权限</string>
-    <string name="autostart_tip">开启自启动与后台运行，手机重启后自动进入桌面</string>
-    <string name="btn_battery">忽略电池优化</string>
-    <string name="battery_tip">允许后台运行，保证开机与低电量播报不被系统拦截</string>
     <string name="autostart_opened">正在打开自启动设置，请允许“老人桌面”自启动与后台运行</string>
     <string name="autostart_failed">未能自动打开自启动设置，请到“设置 → 应用 → 老人桌面”中手动开启自启动与后台运行</string>
+    <string name="btn_battery">忽略电池优化</string>
     <string name="battery_done">已打开省电策略，请把“老人桌面”设为「无限制」</string>
     <string name="battery_already">已允许后台运行，无需再设置</string>
     <string name="battery_failed">无法自动打开省电策略，请到系统「设置 → 电池」里找到“老人桌面”，把省电策略设为「无限制」</string>

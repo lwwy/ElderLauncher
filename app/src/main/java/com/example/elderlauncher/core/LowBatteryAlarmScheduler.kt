@@ -65,16 +65,15 @@ internal object LowBatteryAlarmScheduler {
         )
     }
 
-    /** 是否已排过程（用于 ensureScheduled 避免每次 onResume 都重置计时） */
-    private fun isScheduled(ctx: Context): Boolean = try {
-        android.app.PendingIntent.getBroadcast(
-            ctx,
-            0,
-            Intent(ctx, LowBatteryAlarmReceiver::class.java).setAction(ACTION),
-            android.app.PendingIntent.FLAG_NO_CREATE or android.app.PendingIntent.FLAG_IMMUTABLE
-        ) != null
-    } catch (_: Exception) {
-        false
+    /**
+     * 是否存在尚未到期的排程记录。
+     * 不使用 PendingIntent.FLAG_NO_CREATE：闹钟触发后系统常保留 PendingIntent 缓存，
+     * 仅凭该标志会把「已触发但未续排」误判成「已排」，导致开机 / 开关重开后永久漏排。
+     * 改以持久化的下次触发时刻为准；时间被大幅回拨导致锚点远大于现在时也视作失效。
+     */
+    private fun hasLiveSchedule(ctx: Context, now: Long): Boolean {
+        val nextAt = Prefs.getLong(ctx, Prefs.LOW_BATTERY_NEXT_ALARM_AT, 0L)
+        return nextAt > now && nextAt - now <= REPEAT_INTERVAL_MS + 60_000L
     }
 
     /**
@@ -112,6 +111,7 @@ internal object LowBatteryAlarmScheduler {
         }
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val trigger = nextAlarmAt(System.currentTimeMillis())
+        var scheduled = false
         // R1：精确闹钟权限被用户撤销（Android 12+）时，先记录降级原因，
         // 直接降级为仍可 Doze 唤醒的 inexact 方案，避免 SecurityException 与「完全不提醒」。
         if (!canScheduleExact(ctx)) {
@@ -123,37 +123,44 @@ internal object LowBatteryAlarmScheduler {
             }
             try {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent(ctx))
+                scheduled = true
             } catch (e: Exception) {
                 CrashLogger.trace("scheduleNext 降级 inexact(setAndAllowWhileIdle)失败: ${e.message}")
             }
+            Prefs.setLong(ctx, Prefs.LOW_BATTERY_NEXT_ALARM_AT, if (scheduled) trigger else 0L)
             return
         }
         try {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent(ctx))
+            scheduled = true
         } catch (_: SecurityException) {
             // 兜底：极端时序下权限在检查后被撤销，再降级一次
             CrashLogger.trace("setExactAndAllowWhileIdle 抛 SecurityException，降级为 setAndAllowWhileIdle")
             try {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent(ctx))
+                scheduled = true
             } catch (e: Exception) {
                 CrashLogger.trace("scheduleNext 兜底降级 inexact(setAndAllowWhileIdle)失败: ${e.message}")
             }
         } catch (e: Exception) {
             CrashLogger.trace("scheduleNext 排程异常: ${e.message}")
         }
+        Prefs.setLong(ctx, Prefs.LOW_BATTERY_NEXT_ALARM_AT, if (scheduled) trigger else 0L)
     }
 
-    /** 仅在尚未排程时排一次（内部先读电量，满电/充电时不排），避免每次亮屏都重置计时 */
+    /** 仅在「尚未到期」时跳过，避免每次亮屏 / 回到桌面都重置 30 分钟计时；已触发或已失效则补武装 */
     fun ensureScheduled(ctx: Context) {
         val (pct, plugged) = batteryReader(ctx)
         if (!needsSentinel(ctx, pct, plugged)) {
             cancel(ctx)
             return
         }
-        if (!isScheduled(ctx)) scheduleNext(ctx)
+        if (hasLiveSchedule(ctx, System.currentTimeMillis())) return
+        scheduleNext(ctx)
     }
 
     fun cancel(ctx: Context) {
+        Prefs.setLong(ctx, Prefs.LOW_BATTERY_NEXT_ALARM_AT, 0L)
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         try {
             val pi = pendingIntent(ctx)

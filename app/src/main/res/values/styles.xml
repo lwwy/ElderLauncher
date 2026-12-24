@@ -177,16 +177,6 @@
         <item name="android:textColor">@color/settingsTextPrimary</item>
     </style>
 
-    <!-- 列表行右侧状态/副文字 -->
-    <style name="SetListValue">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/settingsTextSecondary</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
     <!-- 列表行容器：左文字 + 右控件，整行可点 -->
     <style name="SetListRow">
         <item name="android:layout_width">match_parent</item>

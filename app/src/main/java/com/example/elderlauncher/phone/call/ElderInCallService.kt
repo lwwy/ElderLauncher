@@ -83,6 +83,20 @@ class ElderInCallService : InCallService() {
             return activeStartedAtMillis
         }
 
+        /**
+         * 复位 Companion 中保存的当前通话状态（实例级 announceRunnable 与界面 finish
+         * 由调用方处理）。用于服务销毁或 disconnect 异常且服务已解绑时的兜底清理，
+         * 避免残留的 current 导致后续所有 onCallAdded 被「已有当前通话」忽略。
+         */
+        private fun clearCallState() {
+            current = null
+            uiState = CallUiState(CallUiMode.UNKNOWN)
+            uiLaunchPending = false
+            incomingAnnounced = false
+            defaultSpeakerApplied = false
+            activeStartedAtMillis = 0L
+        }
+
         /** 来电界面先显示，播报延迟时长（毫秒），避免号码首位数字被吞。 */
         private const val INCOMING_ANNOUNCE_DELAY_MILLIS = 600L
 
@@ -178,8 +192,16 @@ class ElderInCallService : InCallService() {
                 CrashLogger.trace("挂断失败：${e.javaClass.simpleName}: ${e.message}")
                 // 不提前把 current 置 null：由 Telecom 状态回调统一走 onCallEnded，
                 // 否则 600ms 延迟播报、uiLaunchPending、界面引用都得不到清理。
-                // 若 disconnect 直接抛异常、系统不再回调，这里兜底完整清理。
-                instance?.onCallEnded(call)
+                // 若 disconnect 直接抛异常、系统不再回调，这里兜底完整清理；
+                // 服务已销毁（instance==null）时 direct 清 Companion，防止 current 永久残留。
+                val svc = instance
+                if (svc != null) {
+                    svc.onCallEnded(call)
+                } else {
+                    clearCallState()
+                    TtsManager.stopSpeaking()
+                    CrashLogger.trace("挂断异常且服务已解绑：已兜底清空当前通话状态")
+                }
             }
         }
     }
@@ -194,6 +216,13 @@ class ElderInCallService : InCallService() {
         CrashLogger.trace("InCallService onDestroy：通话服务实例销毁")
         announceRunnable?.let(handler::removeCallbacks)
         announceRunnable = null
+        if (current != null) {
+            // 服务被解绑时可能收不到 onCallRemoved/onStateChanged，兜底清空 Companion，
+            // 否则后续所有来电都会被 onCallAdded 的「已有当前通话」分支忽略。
+            clearCallState()
+            TtsManager.stopSpeaking()
+            CrashLogger.trace("服务销毁：已兜底清空残留的当前通话状态")
+        }
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -231,6 +260,13 @@ class ElderInCallService : InCallService() {
             return
         }
         current = call
+        // 新通话从零计时；并在服务仍绑定时撤销上一通可能残留的延迟播报，
+        // 防止上通结束回调遗漏时沿用旧锚点或把旧播报串到新来电。
+        activeStartedAtMillis = 0L
+        instance?.let { svc ->
+            svc.announceRunnable?.let(svc.handler::removeCallbacks)
+            svc.announceRunnable = null
+        }
         incomingAnnounced = false
         defaultSpeakerApplied = false
         call.registerCallback(callCallback)
@@ -326,14 +362,9 @@ class ElderInCallService : InCallService() {
             "onCallEnded：通话结束，号码：${TelecomHelper.maskNumber(number)}，" +
                 "清理前 current=${if (current == null) "无" else "有"}，页面引用=${if (activityRef?.get() == null) "无" else "有"}"
         )
-        if (current === call) current = null
-        uiState = CallUiState(CallUiMode.UNKNOWN)
-        uiLaunchPending = false
-        incomingAnnounced = false
-        defaultSpeakerApplied = false
-        activeStartedAtMillis = 0L
         announceRunnable?.let(handler::removeCallbacks)
         announceRunnable = null
+        clearCallState()
         TtsManager.stopSpeaking()
         activityRef?.get()?.finish()
         activityRef = null

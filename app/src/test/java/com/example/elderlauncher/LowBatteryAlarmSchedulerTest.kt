@@ -98,6 +98,17 @@ class LowBatteryAlarmSchedulerTest {
         assertEquals(1, scheduledAlarms().size)
     }
 
+    @Test
+    fun ensureScheduled_recoversWhenTriggerExpiredButPendingIntentCached() {
+        LowBatteryAlarmScheduler.ensureScheduled(app)
+        val firstTrigger = scheduledAlarms().maxOf { it.triggerAtTime }
+        // 模拟闹钟已触发但系统仍缓存 PendingIntent（FLAG_NO_CREATE 会误判「已排」）
+        Prefs.setLong(app, Prefs.LOW_BATTERY_NEXT_ALARM_AT, System.currentTimeMillis() - 1_000L)
+        LowBatteryAlarmScheduler.ensureScheduled(app)
+        assertTrue("下次触发时间已过必须补武装，不得被 PendingIntent 缓存误导",
+            scheduledAlarms().maxOf { it.triggerAtTime } > firstTrigger)
+    }
+
     // ---------------------------------------------------------------- 关闭 -> 重新打开 恢复排程（C2）
 
     @Test

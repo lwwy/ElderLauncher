@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自包含本地资源：取自 Material 1.12.0 的 mtrl_switch_thumb_unchecked（Apache 2.0） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <group
+        android:name="circle_group"
+        android:pivotX="16"
+        android:pivotY="16">
+        <path
+            android:name="circle"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M8,16 A8,8 0 0,1 16,8 H16 A8,8 0 0,1 16,24 H16 A8,8 0 0,1 8,16" />
+    </group>
+</vector>

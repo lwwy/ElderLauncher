@@ -32,8 +32,9 @@ class BootReceiver : BroadcastReceiver() {
                     // Android 10+ 限制后台启动 Activity：若被拦下，设为默认桌面时
                     // 系统仍会自动显示 HOME，不影响重启后进入桌面
                 }
-                // 重启 / 应用更新后重新武装低电量播报的系统级定时哨兵（息屏也能提醒）
-                LowBatteryAlarmScheduler.ensureScheduled(context.applicationContext)
+                // 重启 / 应用更新后幂等重排低电量播报哨兵（不依赖 FLAG_NO_CREATE 的缓存判断，
+                // 避免 PendingIntent 残留导致跳过武装）
+                LowBatteryAlarmScheduler.scheduleNext(context.applicationContext)
             }
         }
     }

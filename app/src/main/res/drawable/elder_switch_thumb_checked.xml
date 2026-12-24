@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自包含本地资源：矢量路径与尺寸取自 Material 1.12.0 的 mtrl_switch_thumb_checked
+     （Apache 2.0），把私有 @dimen/@integer/@string 引用内联，避免 Material 升级时断裂。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <group
+        android:name="circle_group"
+        android:pivotX="16"
+        android:pivotY="16">
+        <path
+            android:name="circle"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M4,16 A12,12 0 0,1 16,4 H16 A12,12 0 0,1 16,28 H16 A12,12 0 0,1 4,16" />
+    </group>
+</vector>

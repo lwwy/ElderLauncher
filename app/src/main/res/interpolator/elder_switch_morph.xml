@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 近似 Material 1.12.0 的 m3_sys_motion_easing_emphasized（本地化，不引用库私有资源） -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.05"
+    android:controlY1="0"
+    android:controlX2="0.25"
+    android:controlY2="1" />

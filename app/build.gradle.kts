@@ -13,8 +13,8 @@ android {
         applicationId = "com.example.elderlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 55
-        versionName = "1.5.7"
+        versionCode = 57
+        versionName = "1.5.9"
 
         // 只保留测试机使用的 arm64-v8a ABI，避免打入其他架构的 native so。
         // 只保留 arm64-v8a（测试机小米 25053RT47C 即 arm64），可再砍掉约 19MB。
@@ -81,12 +81,12 @@ android {
         jvmTarget = "17"
     }
 
-    // 让本地单元测试能读到真实资源（strings/layout），配合 Robolectric 做无设备验证
+    // 让本地单元测试能读到真实资源（strings/layout），配合 Robolectric 做无设备验证；
+    // 同时生成 BuildConfig 供关于页读取版本号。
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
 
-    // AGP 8 默认不生成 BuildConfig；视频通话需要用它读取本地注入的 userId/userSig
     buildFeatures {
         buildConfig = true
     }

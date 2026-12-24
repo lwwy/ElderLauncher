@@ -70,6 +70,9 @@ class IncomingCallActivity : AppCompatActivity() {
 
         /** 预览贴近保护：整页变暗模拟黑屏，挂断 / 免提仍可操作，保证测试可以退出。 */
         private const val MOCK_PROXIMITY_DIM_ALPHA = 0.35f
+
+        /** 接近锁超时兜底：即使异常路径漏掉 release，系统也会在超时后自动释放，避免屏幕长期无法点亮。 */
+        private const val PROXIMITY_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
     }
 
     /** 本地预览模式：不连接 Telecom，按钮只切换界面状态并关闭页面，不调用真实服务。 */
@@ -209,12 +212,18 @@ class IncomingCallActivity : AppCompatActivity() {
      * onCreate 与 onNewIntent 复用实例前都必须无条件调用：真实来电到来时若仍留着
      * 预览的 mockMode / 自动接通任务 / 铃声 / 播报 / 接听禁点 / 贴近变暗，按钮会走预览分支，
      * 出现「按了接听却只关页面」或「预览播报压过通话声音」的问题。
+     *
+     * 这里绝不调用 TtsManager.stopSpeaking()：TTS 是全局单例，真机来电播报由
+     * ElderInCallService 延迟 600ms 触发，低端机建页/复用恰好可能落在该窗口内；
+     * 即使上一轮是预览，服务侧 speak() 使用 QUEUE_FLUSH 也会自然打断预览播报。
+     * 仅预览内部动作（点接听、预览退出）才通过 stopMockCallAudio 停 TTS。
      */
     private fun resetCallUiState() {
         stopTimer()
         mockHangupRunnable?.let(handler::removeCallbacks)
         mockHangupRunnable = null
-        stopMockCallAudio()
+        stopMockRingtone()
+        stopMockAnnounce()
         mockState = null
         mockSpeakerOn = false
         btnAnswer.isClickable = true
@@ -405,9 +414,18 @@ class IncomingCallActivity : AppCompatActivity() {
                 PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
                 "ElderLauncher:CallProximity"
             )
-            proximityWakeLock?.acquire()
+            proximityWakeLock?.acquire(PROXIMITY_LOCK_TIMEOUT_MS)
         } catch (e: Exception) {
             proximityWakeLock = null
+        }
+    }
+
+    /** 长通话每分钟续期一次接近锁，避免超时后贴近保护提前失效。 */
+    private fun renewProximityLock() {
+        val lock = proximityWakeLock ?: return
+        try {
+            if (lock.isHeld) lock.acquire(PROXIMITY_LOCK_TIMEOUT_MS)
+        } catch (_: Exception) {
         }
     }
 
@@ -516,11 +534,13 @@ class IncomingCallActivity : AppCompatActivity() {
 
     private fun startTimer(state: CallUiState) {
         stopTimer()
+        var tickCount = 0
         val tick = object : Runnable {
             override fun run() {
                 if (isFinishing || isDestroyed) return
                 tvCallState.text = getString(R.string.call_state_active) +
                     " " + state.formatElapsed(SystemClock.elapsedRealtime())
+                if (tickCount++ % 60 == 0) renewProximityLock()
                 handler.postDelayed(this, 1000)
             }
         }
@@ -611,7 +631,13 @@ class IncomingCallActivity : AppCompatActivity() {
         stopTimer()
         mockHangupRunnable?.let { handler.removeCallbacks(it) }
         stopMockAnnounce()
-        stopMockCallAudio()
+        // 仅预览模式才停全局 TTS：真机来电期间旋转屏幕/重建 Activity 时，
+        // 若停掉服务侧正在播报的姓名，服务不会重播（incomingAnnounced 已置位）。
+        if (mockMode) {
+            stopMockCallAudio()
+        } else {
+            stopMockRingtone()
+        }
         proximityProtected = false
         unregisterProximitySensor()
         releaseProximityLock()

@@ -87,9 +87,14 @@ open class ContactEditActivity : AppCompatActivity() {
         slot = intent.getIntExtra(EXTRA_SLOT, 0)
         // 恢复「正在等待拍照结果」的路径（Activity 在相机期间被回收重建时非空）
         pendingCameraPath = savedInstanceState?.getString(KEY_CAMERA_FILE)
-        // 待提交头像路径同样入实例状态；保存后转正、取消编辑时丢弃
-        pendingAvatarPath = savedInstanceState?.getString(KEY_PENDING_AVATAR_FILE)
-            ?: LocalContacts.pendingAvatarFile(this, slot).absolutePath
+        // 待提交头像只认「本次编辑会话」或「配置变更恢复」：
+        // 冷启动（savedInstanceState == null）时先丢弃上一进程被杀残留的临时文件，
+        // 否则会直接显示上次未保存的照片，且点保存就把它转正。
+        val restoredPending = savedInstanceState?.getString(KEY_PENDING_AVATAR_FILE)
+        if (savedInstanceState == null) {
+            LocalContacts.discardPendingAvatar(this, slot)
+        }
+        pendingAvatarPath = restoredPending
 
         val c = LocalContacts.get(this, slot)
         hasExisting = c != null

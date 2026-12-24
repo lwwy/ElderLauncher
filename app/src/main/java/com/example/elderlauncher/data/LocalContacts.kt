@@ -1,5 +1,6 @@
 package com.example.elderlauncher.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -7,9 +8,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import com.example.elderlauncher.core.CrashLogger
 import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import org.json.JSONObject
 
 /**
@@ -48,8 +46,10 @@ object LocalContacts {
         } catch (_: Exception) { null }
     }
 
+    /** 同步落盘：保存联系人后立即与头像转正保持一致，避免进程被杀时「头像已换、记录未写」 */
+    @SuppressLint("ApplySharedPref")
     fun set(ctx: Context, i: Int, c: Contact) {
-        sp(ctx).edit().putString(key(i), json(c)).apply()
+        sp(ctx).edit().putString(key(i), json(c)).commit()
     }
 
     fun delete(ctx: Context, i: Int) {
@@ -59,6 +59,7 @@ object LocalContacts {
         if (i in 0 until COUNT) avatarCache[i] = null
     }
 
+    @SuppressLint("ApplySharedPref")
     private fun removeRecord(ctx: Context, i: Int) {
         sp(ctx).edit().remove(key(i)).commit()
     }
@@ -103,47 +104,53 @@ object LocalContacts {
         if (!hasA && !hasB) return true
         if (fa.parentFile == null || fb.parentFile != fa.parentFile) return false
         val tmpA = File(fa.parentFile, "${fa.name}.swap.tmp")
+        // tmpA 是否仍持有需要保留的 A 头像数据；为 true 时 finally 绝不删除，
+        // 避免中途失败或 Error 时把已移入临时文件的头像一并抹掉。
+        var tmpAHoldsA = false
         return try {
-            if (hasA && !moveAtomic(fa, tmpA)) return false
+            if (hasA) {
+                if (!moveAtomic(fa, tmpA)) return false
+                tmpAHoldsA = true
+            }
             if (hasB) {
                 if (!moveAtomic(fb, fa)) {
-                    if (hasA) moveAtomic(tmpA, fa)
+                    if (hasA && moveAtomic(tmpA, fa)) tmpAHoldsA = false
                     return false
                 }
             } else if (fa.exists() && !fa.delete()) {
-                if (hasA) moveAtomic(tmpA, fa)
+                if (hasA && moveAtomic(tmpA, fa)) tmpAHoldsA = false
                 return false
             }
             if (hasA && !moveAtomic(tmpA, fb)) {
                 // 第三步失败：B 已在 fa，先放回 fb，再把 A 从 tmpA 放回 fa
                 if (hasB) {
-                    if (moveAtomic(fa, fb)) moveAtomic(tmpA, fa)
+                    if (moveAtomic(fa, fb) && moveAtomic(tmpA, fa)) tmpAHoldsA = false
                 } else {
                     fa.delete()
-                    moveAtomic(tmpA, fa)
+                    if (moveAtomic(tmpA, fa)) tmpAHoldsA = false
                 }
                 return false
             }
+            // tmpA 已移走（或从未使用），可安全清理残留
+            tmpAHoldsA = false
             true
         } catch (e: Exception) {
             CrashLogger.trace("联系人排序头像交换异常：${e.javaClass.simpleName}: ${e.message}")
             false
         } finally {
-            tmpA.delete()
+            if (!tmpAHoldsA) tmpA.delete()
         }
     }
 
-    /** 同分区原子移动；文件系统不支持 ATOMIC_MOVE 时退化为 renameTo */
-    private fun moveAtomic(from: File, to: File): Boolean = try {
-        Files.move(
-            from.toPath(), to.toPath(),
-            StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE
-        )
-        true
-    } catch (_: AtomicMoveNotSupportedException) {
-        from.renameTo(to)
-    } catch (_: Exception) {
-        false
+    /**
+     * 同分区原子移动：同目录 [File.renameTo] 底层即 rename(2) 系统调用，
+     * 目标已存在时原子替换，API 24+ 全兼容。
+     * 不使用 API 26 才引入的 NIO 文件移动接口：在 Android 7.x 上会抛
+     * NoSuchMethodError / NoClassDefFoundError，属于 Error，无法被 catch (Exception) 捕获。
+     */
+    private fun moveAtomic(from: File, to: File): Boolean {
+        if (!from.isFile || from.parentFile != to.parentFile) return false
+        return from.renameTo(to) && to.isFile
     }
 
     fun avatarFile(ctx: Context, i: Int): File {
@@ -225,6 +232,8 @@ object LocalContacts {
             CrashLogger.trace("头像转正失败：${e.javaClass.simpleName}: ${e.message}")
             false
         } finally {
+            // pending 在转正成功前始终保留完整副本，staging 不是唯一数据，
+            // 因此无论成功、失败或异常，清理 staging 都不会造成头像丢失。
             staging.delete()
         }
     }
