@@ -25,10 +25,13 @@ import java.util.Calendar
  *   形成每 30 分钟一次的轻量哨兵；
  * - 这样息屏、别的 App 前台都能按时提醒，与桌面时钟路径共用同一状态机，不会重复播；
  * - 持有短暂 PARTIAL_WAKE_LOCK 保证出声期间 CPU 不睡；超时 + 延迟释放双兜底，绝不泄漏；
- * - 开机 / 应用更新后由 BootReceiver 重新排程；功能在设置里关闭时取消，不再唤醒。
+ * - 开机 / 应用更新后由 BootReceiver 重新武装；功能开关打开、桌面收到电量变化（跌破 20%）
+ *   时也会按需武装；
  *
- * 功耗：哨兵每 30 分钟只唤醒约百毫秒读一次电量，代价可忽略；它换来的是
- * 「手机搁一边息屏低电量也提醒」，使低电量播报真正发挥「提醒充电」的作用。
+ * 功耗：只在「未充电且电量低于 25%（本轮提醒进行中）」或「免打扰待补播」时保持哨兵，
+ * 满电 / 充电中直接 cancel，一天 0 次无意义唤醒；低电量期间每 30 分钟仅唤醒约百毫秒读一次电量。
+ * 完全不设 12 小时兜底闹钟；若 ROM 不投电量广播，跌破 20% 后会在回到桌面时由
+ * ACTION_BATTERY_CHANGED 立即武装哨兵。
  */
 internal object LowBatteryAlarmScheduler {
 
@@ -43,6 +46,9 @@ internal object LowBatteryAlarmScheduler {
 
     /** 仅查询、未出声时的短暂持有（立即释放） */
     private const val WAKE_QUICK_MS = 1_000L
+
+    /** 电量读取器：生产读粘性广播，单元测试可注入固定电量 / 充电状态 */
+    internal var batteryReader: (Context) -> Pair<Int, Boolean> = { readBattery(it) }
 
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -80,9 +86,27 @@ internal object LowBatteryAlarmScheduler {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
     }
 
-    /** 安排下一次触发：功能关闭时直接取消；否则排到 [nextAlarmAt] 那一刻 */
+    /**
+     * 是否需要维持周期哨兵：功能开启、且处于「未充电且电量低于复位阈值」的本轮提醒中，
+     * 或免打扰时段有待补播。满电 / 充电中完全不排程，避免一天约 48 次无意义唤醒。
+     */
+    private fun needsSentinel(ctx: Context, pct: Int, plugged: Boolean): Boolean {
+        if (!Prefs.enabled(ctx, Prefs.ANN_LOW)) return false
+        val lowAndUnplugged = !plugged && pct >= 0 && pct < LowBatteryAnnouncer.RESET_THRESHOLD
+        return lowAndUnplugged || LowBatteryAnnouncer.hasQuietPending(ctx)
+    }
+
+    /**
+     * 安排下一次触发：仅在低电量未充电或免打扰待补播时排程，否则取消。
+     */
     fun scheduleNext(ctx: Context) {
-        if (!Prefs.enabled(ctx, Prefs.ANN_LOW)) {
+        val (pct, plugged) = batteryReader(ctx)
+        updateSchedule(ctx, pct, plugged)
+    }
+
+    /** 按已知电量/充电状态更新排程（tick 复用同一次读数，避免重复读广播） */
+    internal fun updateSchedule(ctx: Context, pct: Int, plugged: Boolean) {
+        if (!needsSentinel(ctx, pct, plugged)) {
             cancel(ctx)
             return
         }
@@ -119,9 +143,10 @@ internal object LowBatteryAlarmScheduler {
         }
     }
 
-    /** 仅在尚未排程时排一次，避免每次亮屏 / 回到桌面都重置 30 分钟计时 */
+    /** 仅在尚未排程时排一次（内部先读电量，满电/充电时不排），避免每次亮屏都重置计时 */
     fun ensureScheduled(ctx: Context) {
-        if (!Prefs.enabled(ctx, Prefs.ANN_LOW)) {
+        val (pct, plugged) = batteryReader(ctx)
+        if (!needsSentinel(ctx, pct, plugged)) {
             cancel(ctx)
             return
         }
@@ -188,7 +213,8 @@ internal object LowBatteryAlarmScheduler {
         // 生产逻辑不该依赖它（且它只代表「发起了播报」，不等于「真的播出了声音」）。
         val spoke = LowBatteryAnnouncer.onBatteryChanged(ctx.applicationContext, pct, plugged)
         holdWakeLock(ctx, spoke)
-        scheduleNext(ctx)
+        // 充电中或电量已恢复时内部直接 cancel，不再无意义唤醒；低电量本轮内继续 30 分钟巡检
+        updateSchedule(ctx.applicationContext, pct, plugged)
     }
 
     /** 读取当前电量 / 充电状态（粘性 ACTION_BATTERY_CHANGED，无需任何 Activity 生命周期） */

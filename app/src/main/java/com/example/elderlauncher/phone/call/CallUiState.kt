@@ -40,7 +40,7 @@ data class CallUiState(
     val number: String = "",
     val name: String? = null,
     val avatarSlot: Int = -1,
-    /** 进入 ACTIVE 的系统时间（毫秒），用于通话计时；非 ACTIVE 为 0。 */
+    /** 进入 ACTIVE 的单调时钟起点（SystemClock.elapsedRealtime 毫秒），用于通话计时；非 ACTIVE 为 0。 */
     val startedAtMillis: Long = 0L
 ) {
     /** 通话时长文本：秒级精确到分秒「00:12」，超过 1 小时显示「1:02:03」。 */

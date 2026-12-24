@@ -13,8 +13,8 @@ android {
         applicationId = "com.example.elderlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 54
-        versionName = "1.5.6"
+        versionCode = 55
+        versionName = "1.5.7"
 
         // 只保留测试机使用的 arm64-v8a ABI，避免打入其他架构的 native so。
         // 只保留 arm64-v8a（测试机小米 25053RT47C 即 arm64），可再砍掉约 19MB。

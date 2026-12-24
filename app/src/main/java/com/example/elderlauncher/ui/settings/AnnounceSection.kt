@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.example.elderlauncher.R
+import com.example.elderlauncher.core.LowBatteryAlarmScheduler
 import com.example.elderlauncher.core.LowBatterySound
 import com.example.elderlauncher.core.TtsManager
 import com.example.elderlauncher.data.Prefs
@@ -27,7 +28,11 @@ internal class AnnounceSection(
     fun bind() {
         val swLow = activity.findViewById<SwitchCompat>(R.id.swLow)
         swLow.isChecked = Prefs.enabled(activity, Prefs.ANN_LOW)
-        swLow.setOnCheckedChangeListener { _, v -> Prefs.set(activity, Prefs.ANN_LOW, v) }
+        swLow.setOnCheckedChangeListener { _, v ->
+            Prefs.set(activity, Prefs.ANN_LOW, v)
+            // 打开开关时若当前已处于低电量就武装哨兵；关闭时立即取消，不再唤醒
+            LowBatteryAlarmScheduler.ensureScheduled(activity)
+        }
 
         activity.findViewById<MaterialButton>(R.id.btnTestLow).setOnClickListener {
             playLowBatteryPreview()

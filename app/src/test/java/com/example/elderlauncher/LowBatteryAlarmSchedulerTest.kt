@@ -25,6 +25,7 @@ import java.util.Calendar
  * 低电量播报「系统级定时哨兵」回归测试：
  * - nextAlarmAt 既要每 30 分钟巡检，又要准时对齐免打扰边界（22:00 进 / 07:00 出）；
  * - scheduleNext 用 RTC_WAKEUP 排到本应用闹钟；ensureScheduled 不重复排；
+ * - 按需唤醒：仅低电量未充电 / 免打扰待补播时排程，满电与充电中完全取消；
  * - tick 在低电量时驱动状态机播报并续排下一次；功能关闭时立即取消，不再唤醒；
  * - 接收器把电量交给状态机、并续排闹钟。
  */
@@ -39,12 +40,14 @@ class LowBatteryAlarmSchedulerTest {
         app = ApplicationProvider.getApplicationContext()
         Prefs.set(app, Prefs.ANN_LOW, true)
         LowBatteryAnnouncer.resetForTest()
+        LowBatteryAlarmScheduler.batteryReader = { 18 to false }
     }
 
     @After
     fun tearDown() {
         LowBatteryAlarmScheduler.cancel(app)
         LowBatteryAnnouncer.resetForTest()
+        LowBatteryAlarmScheduler.batteryReader = { LowBatteryAlarmScheduler.readBattery(it) }
         // 复位 Robolectric 静态闹钟状态（setCanScheduleExactAlarms 是全局静态），
         // 避免用例间因执行顺序导致 canScheduleExact 取值串味。
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
@@ -150,13 +153,52 @@ class LowBatteryAlarmSchedulerTest {
     }
 
     @Test
-    fun tick_whenCharging_resetsAndStillReschedules() {
+    fun tick_whenCharging_resetsAndCancelsAlarm() {
         LowBatteryAlarmScheduler.tick(app, 18, false)
         assertEquals(1, LowBatteryAnnouncer.announceCount)
-        // 充电中：本轮清零，不再播报，但哨兵继续巡检（不取消）
+        assertTrue("低电量时哨兵应存活", scheduledAlarms().isNotEmpty())
+        // 充电中：本轮清零并取消哨兵，不再无意义唤醒
         LowBatteryAlarmScheduler.tick(app, 18, plugged = true)
         assertEquals("充电时不重复播报", 1, LowBatteryAnnouncer.announceCount)
-        assertTrue("哨兵仍应存活以监测后续掉电", scheduledAlarms().isNotEmpty())
+        assertTrue("充电中应取消闹钟", scheduledAlarms().isEmpty())
+    }
+
+    @Test
+    fun scheduleNext_whenFullBatteryOrCharging_doesNotWake() {
+        LowBatteryAlarmScheduler.batteryReader = { 90 to false }
+        LowBatteryAlarmScheduler.scheduleNext(app)
+        assertTrue("满电未充电时不应排程", scheduledAlarms().isEmpty())
+
+        LowBatteryAlarmScheduler.batteryReader = { 18 to true }
+        LowBatteryAlarmScheduler.scheduleNext(app)
+        assertTrue("低电量但充电中时不应排程", scheduledAlarms().isEmpty())
+
+        LowBatteryAlarmScheduler.batteryReader = { 18 to false }
+        LowBatteryAlarmScheduler.scheduleNext(app)
+        assertEquals("低电量未充电时应排程", 1, scheduledAlarms().size)
+    }
+
+    @Test
+    fun ensureScheduled_whenBatteryDropsBelowThreshold_armsSentinel() {
+        LowBatteryAlarmScheduler.batteryReader = { 80 to false }
+        LowBatteryAlarmScheduler.ensureScheduled(app)
+        assertTrue("满电进入桌面不应排程", scheduledAlarms().isEmpty())
+
+        LowBatteryAlarmScheduler.batteryReader = { 18 to false }
+        LowBatteryAlarmScheduler.ensureScheduled(app)
+        assertEquals("电量跌破阈值后应立即武装哨兵", 1, scheduledAlarms().size)
+    }
+
+    @Test
+    fun tick_whenBatteryRecoversAboveResetThreshold_cancelsSentinel() {
+        LowBatteryAlarmScheduler.tick(app, 18, false)
+        assertEquals(1, scheduledAlarms().size)
+        // 迟滞带 20~24%：本轮仍在进行，哨兵继续
+        LowBatteryAlarmScheduler.tick(app, 22, false)
+        assertEquals("迟滞带内本轮不应中断", 1, scheduledAlarms().size)
+        // 回升到 25% 以上：本轮清零并取消
+        LowBatteryAlarmScheduler.tick(app, 26, false)
+        assertTrue("电量恢复后应取消哨兵", scheduledAlarms().isEmpty())
     }
 
     @Test

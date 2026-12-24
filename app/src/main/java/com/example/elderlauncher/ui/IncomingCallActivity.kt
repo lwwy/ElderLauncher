@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
@@ -192,24 +193,48 @@ class IncomingCallActivity : AppCompatActivity() {
             }
         }
 
-        // 预览挂断 / 退出页面：一并停止铃声与残留播报。
-        mockHangupRunnable?.let { handler.removeCallbacks(it) }
-
-        if (mockMode) {
-            // 预览模式：按场景构造本地状态直接渲染，不向 InCallService 注册、不触发真实通话。
-            val scenario = intent.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
-            val previewMode = intent.getIntExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.INCOMING)
-            val contact = LocalContacts.get(this, CallPreview.CONTACT_SLOT)
-            mockState = CallPreview.incomingState(scenario, contact?.name, contact?.phone, previewMode)
-            renderCall(mockState!!)
-            if (mockState!!.mode == CallUiMode.INCOMING) {
-                startMockIncomingAudio(mockState!!)
-            } else if (mockState!!.mode == CallUiMode.DIALING) {
-                scheduleMockConnect()
-            }
+        // 初始化与 singleTop 复用统一走「先清状态、再分配模式」，避免预览任务污染真实来电。
+        resetCallUiState()
+        if (intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)) {
+            enterPreview(intent)
         } else {
+            mockMode = false
             // 注册并立即按 Telecom 最新状态渲染（包含服务已先于 Activity 收到状态变化的情况）
             ElderInCallService.onUiReady(this)
+        }
+    }
+
+    /**
+     * 清空上一轮（尤其是通话预览）的异步任务与界面残留状态。
+     * onCreate 与 onNewIntent 复用实例前都必须无条件调用：真实来电到来时若仍留着
+     * 预览的 mockMode / 自动接通任务 / 铃声 / 播报 / 接听禁点 / 贴近变暗，按钮会走预览分支，
+     * 出现「按了接听却只关页面」或「预览播报压过通话声音」的问题。
+     */
+    private fun resetCallUiState() {
+        stopTimer()
+        mockHangupRunnable?.let(handler::removeCallbacks)
+        mockHangupRunnable = null
+        stopMockCallAudio()
+        mockState = null
+        mockSpeakerOn = false
+        btnAnswer.isClickable = true
+        applyProximityProtection(false)
+        setProximityNear(false)
+        callRoot.alpha = 1f
+    }
+
+    /** 进入通话预览：按场景构造本地状态直接渲染，不向 InCallService 注册、不触发真实通话。 */
+    private fun enterPreview(source: Intent) {
+        mockMode = true
+        val scenario = source.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
+        val previewMode = source.getIntExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.INCOMING)
+        val contact = LocalContacts.get(this, CallPreview.CONTACT_SLOT)
+        mockState = CallPreview.incomingState(scenario, contact?.name, contact?.phone, previewMode)
+        renderCall(mockState!!)
+        if (mockState!!.mode == CallUiMode.INCOMING) {
+            startMockIncomingAudio(mockState!!)
+        } else if (mockState!!.mode == CallUiMode.DIALING) {
+            scheduleMockConnect()
         }
     }
 
@@ -218,7 +243,7 @@ class IncomingCallActivity : AppCompatActivity() {
         val base = mockState ?: return
         mockState = base.copy(
             mode = CallUiMode.ACTIVE,
-            startedAtMillis = System.currentTimeMillis()
+            startedAtMillis = SystemClock.elapsedRealtime()
         )
         btnAnswer.isClickable = false
         stopMockCallAudio()
@@ -274,7 +299,7 @@ class IncomingCallActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@Runnable
             mockState = base.copy(
                 mode = CallUiMode.ACTIVE,
-                startedAtMillis = System.currentTimeMillis()
+                startedAtMillis = SystemClock.elapsedRealtime()
             )
             mockSpeakerOn = true
             renderCall(mockState!!)
@@ -495,7 +520,7 @@ class IncomingCallActivity : AppCompatActivity() {
             override fun run() {
                 if (isFinishing || isDestroyed) return
                 tvCallState.text = getString(R.string.call_state_active) +
-                    " " + state.formatElapsed(System.currentTimeMillis())
+                    " " + state.formatElapsed(SystemClock.elapsedRealtime())
                 handler.postDelayed(this, 1000)
             }
         }
@@ -527,20 +552,17 @@ class IncomingCallActivity : AppCompatActivity() {
         avatarSlot = intent.getIntExtra(EXTRA_AVATAR_SLOT, -1)
     )
 
-    /** singleTop 复用实例时重新向服务注册并按最新 Telecom 状态刷新界面。 */
+    /** singleTop 复用实例时先清干净预览态，再按新 intent 分流真机 / 预览。 */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        CrashLogger.trace("通话页面 onNewIntent：预览=${intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)}")
-        if (intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)) {
-            mockMode = true
-            val scenario = intent.getIntExtra(CallPreview.EXTRA_SCENARIO, CallPreview.SCENARIO_UNKNOWN)
-            val previewMode = intent.getIntExtra(CallPreview.EXTRA_MOCK_MODE, CallUiMode.INCOMING)
-            val contact = LocalContacts.get(this, CallPreview.CONTACT_SLOT)
-            mockState = CallPreview.incomingState(scenario, contact?.name, contact?.phone, previewMode)
-            renderCall(mockState!!)
-            if (mockState!!.mode == CallUiMode.DIALING) scheduleMockConnect()
+        val isPreview = intent.getBooleanExtra(CallPreview.EXTRA_MOCK_PREVIEW, false)
+        CrashLogger.trace("通话页面 onNewIntent：预览=$isPreview")
+        resetCallUiState()
+        if (isPreview) {
+            enterPreview(intent)
         } else {
+            mockMode = false
             ElderInCallService.onUiReady(this)
         }
     }

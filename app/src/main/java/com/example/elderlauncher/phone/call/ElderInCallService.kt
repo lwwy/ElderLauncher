@@ -3,6 +3,7 @@ package com.example.elderlauncher.phone.call
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -65,6 +66,22 @@ class ElderInCallService : InCallService() {
         /** 本次通话是否已经切到默认免提；只在进入通话中后执行一次，避免覆盖用户手动切听筒。 */
         @Volatile
         private var defaultSpeakerApplied = false
+
+        /**
+         * 本次通话首次进入 ACTIVE 的单调时钟起点（SystemClock.elapsedRealtime）。
+         * 放在 Companion 里，服务实例重建但进程仍在时计时不归零；通话结束后清零。
+         */
+        @Volatile
+        private var activeStartedAtMillis = 0L
+
+        /** 单调时钟计时起点：系统时间被手动修改或时区变化都不会造成计时跳变。 */
+        private fun startedAtForActive(): Long {
+            if (activeStartedAtMillis == 0L) {
+                activeStartedAtMillis = SystemClock.elapsedRealtime()
+                CrashLogger.trace("记录通话接通计时起点（单调时钟）：$activeStartedAtMillis")
+            }
+            return activeStartedAtMillis
+        }
 
         /** 来电界面先显示，播报延迟时长（毫秒），避免号码首位数字被吞。 */
         private const val INCOMING_ANNOUNCE_DELAY_MILLIS = 600L
@@ -159,8 +176,11 @@ class ElderInCallService : InCallService() {
                 CrashLogger.trace("已挂断通话")
             } catch (e: Exception) {
                 CrashLogger.trace("挂断失败：${e.javaClass.simpleName}: ${e.message}")
+                // 不提前把 current 置 null：由 Telecom 状态回调统一走 onCallEnded，
+                // 否则 600ms 延迟播报、uiLaunchPending、界面引用都得不到清理。
+                // 若 disconnect 直接抛异常、系统不再回调，这里兜底完整清理。
+                instance?.onCallEnded(call)
             }
-            current = null
         }
     }
 
@@ -237,8 +257,7 @@ class ElderInCallService : InCallService() {
         val number = numberFrom(call)
         val (name, slot) = resolveContact(number)
         val startedAt = when (mode) {
-            CallUiMode.ACTIVE -> if (uiState.startedAtMillis > 0L) uiState.startedAtMillis
-            else System.currentTimeMillis()
+            CallUiMode.ACTIVE -> startedAtForActive()
             else -> 0L
         }
         uiState = CallUiState(mode, number, name, slot, startedAt)
@@ -312,6 +331,7 @@ class ElderInCallService : InCallService() {
         uiLaunchPending = false
         incomingAnnounced = false
         defaultSpeakerApplied = false
+        activeStartedAtMillis = 0L
         announceRunnable?.let(handler::removeCallbacks)
         announceRunnable = null
         TtsManager.stopSpeaking()

@@ -20,7 +20,7 @@ class BatteryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BATTERY_LOW -> LowBatteryAnnouncer.onSystemLowBattery(context)
-            Intent.ACTION_BATTERY_OKAY -> LowBatteryAnnouncer.onSystemBatteryOkay()
+            Intent.ACTION_BATTERY_OKAY -> LowBatteryAnnouncer.onSystemBatteryOkay(context)
         }
     }
 }

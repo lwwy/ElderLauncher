@@ -1,10 +1,15 @@
 package com.example.elderlauncher.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import com.example.elderlauncher.core.CrashLogger
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import org.json.JSONObject
 
 /**
@@ -23,6 +28,15 @@ object LocalContacts {
     private fun sp(ctx: Context) = ctx.getSharedPreferences("elder_prefs", Context.MODE_PRIVATE)
     private fun key(i: Int) = "contact_$i"
 
+    private fun json(c: Contact): String = JSONObject().apply {
+        put("name", c.name)
+        put("phone", c.phone)
+    }.toString()
+
+    private fun putContact(editor: SharedPreferences.Editor, i: Int, c: Contact?) {
+        if (c != null) editor.putString(key(i), json(c)) else editor.remove(key(i))
+    }
+
     fun get(ctx: Context, i: Int): Contact? {
         val s = sp(ctx).getString(key(i), null) ?: return null
         return try {
@@ -35,51 +49,101 @@ object LocalContacts {
     }
 
     fun set(ctx: Context, i: Int, c: Contact) {
-        val j = JSONObject().apply {
-            put("name", c.name)
-            put("phone", c.phone)
-        }
-        sp(ctx).edit().putString(key(i), j.toString()).apply()
+        sp(ctx).edit().putString(key(i), json(c)).apply()
     }
 
     fun delete(ctx: Context, i: Int) {
         removeRecord(ctx, i)
         avatarFile(ctx, i).delete()
+        discardPendingAvatar(ctx, i)
         if (i in 0 until COUNT) avatarCache[i] = null
     }
 
     private fun removeRecord(ctx: Context, i: Int) {
-        sp(ctx).edit().remove(key(i)).apply()
+        sp(ctx).edit().remove(key(i)).commit()
     }
 
     /**
      * 交换两个槽位（联系人 + 头像），用于设置页的排序。
      * 桌面按槽位 0/1/2 顺序渲染，交换后回到桌面即为新顺序。
+     *
+     * 原子性：先原子交换头像文件（失败即中止，不吞异常），再用单次 commit 提交两条记录；
+     * 若 commit 失败则回滚头像。避免出现「显示甲头像，实际拨打乙号码」的错配。
      */
+    @Synchronized
     fun swap(ctx: Context, a: Int, b: Int) {
         if (a == b) return
         val ca = get(ctx, a)
         val cb = get(ctx, b)
-        swapAvatar(ctx, avatarFile(ctx, a), avatarFile(ctx, b))
-        if (cb != null) set(ctx, a, cb) else removeRecord(ctx, a)
-        if (ca != null) set(ctx, b, ca) else removeRecord(ctx, b)
+        val fa = avatarFile(ctx, a)
+        val fb = avatarFile(ctx, b)
+        if (!swapAvatarAtomic(fa, fb)) {
+            CrashLogger.trace("联系人排序：头像交换失败，已中止本次排序")
+            return
+        }
+        val editor = sp(ctx).edit()
+        putContact(editor, a, cb)
+        putContact(editor, b, ca)
+        if (!editor.commit()) {
+            swapAvatarAtomic(fa, fb)
+            CrashLogger.trace("联系人排序：记录提交失败，已回滚头像")
+            return
+        }
         // 头像文件已互换，缓存的位图对应关系失效
         invalidateAvatarCache()
     }
 
-    private fun swapAvatar(ctx: Context, fa: File, fb: File) {
-        val tmp = File(ctx.cacheDir, "swap_avatar.tmp")
-        val hasA = fa.exists()
-        val hasB = fb.exists()
-        try {
-            if (hasA) fa.copyTo(tmp, overwrite = true)
-            if (hasB) fb.copyTo(fa, overwrite = true) else fa.delete()
-            if (hasA) tmp.copyTo(fb, overwrite = true) else fb.delete()
-        } catch (_: Exception) {
-            // 头像交换失败不影响姓名/电话的顺序
+    /**
+     * 同目录原子交换两个头像文件：fa → tmp → fb，fb → fa。
+     * 任一步失败立即回滚已挪动的文件并返回 false，绝不半途留下错配文件。
+     */
+    private fun swapAvatarAtomic(fa: File, fb: File): Boolean {
+        val hasA = fa.isFile
+        val hasB = fb.isFile
+        if (!hasA && !hasB) return true
+        if (fa.parentFile == null || fb.parentFile != fa.parentFile) return false
+        val tmpA = File(fa.parentFile, "${fa.name}.swap.tmp")
+        return try {
+            if (hasA && !moveAtomic(fa, tmpA)) return false
+            if (hasB) {
+                if (!moveAtomic(fb, fa)) {
+                    if (hasA) moveAtomic(tmpA, fa)
+                    return false
+                }
+            } else if (fa.exists() && !fa.delete()) {
+                if (hasA) moveAtomic(tmpA, fa)
+                return false
+            }
+            if (hasA && !moveAtomic(tmpA, fb)) {
+                // 第三步失败：B 已在 fa，先放回 fb，再把 A 从 tmpA 放回 fa
+                if (hasB) {
+                    if (moveAtomic(fa, fb)) moveAtomic(tmpA, fa)
+                } else {
+                    fa.delete()
+                    moveAtomic(tmpA, fa)
+                }
+                return false
+            }
+            true
+        } catch (e: Exception) {
+            CrashLogger.trace("联系人排序头像交换异常：${e.javaClass.simpleName}: ${e.message}")
+            false
         } finally {
-            tmp.delete()
+            tmpA.delete()
         }
+    }
+
+    /** 同分区原子移动；文件系统不支持 ATOMIC_MOVE 时退化为 renameTo */
+    private fun moveAtomic(from: File, to: File): Boolean = try {
+        Files.move(
+            from.toPath(), to.toPath(),
+            StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE
+        )
+        true
+    } catch (_: AtomicMoveNotSupportedException) {
+        from.renameTo(to)
+    } catch (_: Exception) {
+        false
     }
 
     fun avatarFile(ctx: Context, i: Int): File {
@@ -121,6 +185,52 @@ object LocalContacts {
             bmp.compress(Bitmap.CompressFormat.JPEG, 88, it)
         }
         avatarCache[i] = null
+    }
+
+    /**
+     * 编辑页的「待提交头像」：选图 / 拍照回调先写到这里，只有点「保存」且联系人记录
+     * 写入成功才转正到 [avatarFile]；点返回或删除联系人时直接丢弃，取消编辑绝不生效。
+     */
+    fun pendingAvatarFile(ctx: Context, i: Int): File =
+        File(ctx.cacheDir, "pending_avatar_$i.jpg")
+
+    fun savePendingAvatar(ctx: Context, i: Int, bmp: Bitmap) {
+        pendingAvatarFile(ctx, i).outputStream().use {
+            bmp.compress(Bitmap.CompressFormat.JPEG, 88, it)
+        }
+    }
+
+    fun loadPendingAvatar(ctx: Context, i: Int): Bitmap? {
+        val f = pendingAvatarFile(ctx, i)
+        if (!f.isFile || f.length() <= 0L) return null
+        return decodeFile(f.absolutePath)
+    }
+
+    /**
+     * 转正待提交头像；无待提交头像时返回 true。
+     * 先在目标同目录写暂存文件再原子替换，失败时保留 pending 文件以便重试，不影响已有正式头像。
+     */
+    fun commitPendingAvatar(ctx: Context, i: Int): Boolean {
+        val pending = pendingAvatarFile(ctx, i)
+        if (!pending.isFile || pending.length() <= 0L) return true
+        val target = avatarFile(ctx, i)
+        val staging = File(target.parentFile, "${target.name}.commit.tmp")
+        return try {
+            staging.outputStream().use { out -> pending.inputStream().use { it.copyTo(out) } }
+            if (!moveAtomic(staging, target)) return false
+            avatarCache[i] = null
+            pending.delete()
+            true
+        } catch (e: Exception) {
+            CrashLogger.trace("头像转正失败：${e.javaClass.simpleName}: ${e.message}")
+            false
+        } finally {
+            staging.delete()
+        }
+    }
+
+    fun discardPendingAvatar(ctx: Context, i: Int) {
+        pendingAvatarFile(ctx, i).delete()
     }
 
     /**

@@ -154,8 +154,8 @@ class HomeActivity : AppCompatActivity() {
             lastBatteryPlugged = plugged
             LowBatteryAnnouncer.onBatteryChanged(this@HomeActivity, pct, plugged)
             // 亮屏期间一旦检测到低电量，立即武装系统级定时哨兵，
-            // 这样息屏 / 切到别的 App 后仍能按时提醒（不再依赖桌面 Activity 存活）
-            LowBatteryAlarmScheduler.ensureScheduled(this@HomeActivity)
+            // 这样息屏 / 切到别的 App 后仍能按时提醒；满电/充电中则取消，减少无意义唤醒
+            LowBatteryAlarmScheduler.updateSchedule(this@HomeActivity, pct, plugged)
         }
     }
 

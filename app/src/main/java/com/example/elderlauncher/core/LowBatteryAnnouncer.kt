@@ -40,7 +40,7 @@ object LowBatteryAnnouncer {
 
     /** 与桌面电量卡片变红的阈值保持一致（updateBattery 用 pct < 20） */
     private const val LOW_THRESHOLD = 20
-    private const val RESET_THRESHOLD = 25
+    internal const val RESET_THRESHOLD = 25
 
     /** 低电量期间的重复提醒间隔：30 分钟 */
     internal const val REPEAT_INTERVAL_MS = 30L * 60L * 1000L
@@ -59,11 +59,57 @@ object LowBatteryAnnouncer {
      */
     internal var clock: () -> Long = { System.currentTimeMillis() }
 
-    /** 上次真正播出声音的时间戳（0 = 本轮还没播过） */
+    /** 持久化存储抽象：生产用 SharedPreferences，单元测试用内存桩避免跨用例污染 */
+    internal interface StateStore {
+        fun load(): Pair<Long, Boolean>
+        fun save(lastAnnounceAt: Long, quietPending: Boolean)
+    }
+
+    private const val PREF_LAST_ANNOUNCE_AT = "low_battery_last_announce_at"
+    private const val PREF_QUIET_PENDING = "low_battery_quiet_pending"
+
+    private var store: StateStore? = null
+    private var loaded = false
+
+    private fun store(ctx: Context): StateStore = store ?: run {
+        val sp = ctx.getSharedPreferences("elder_prefs", Context.MODE_PRIVATE)
+        object : StateStore {
+            override fun load(): Pair<Long, Boolean> =
+                sp.getLong(PREF_LAST_ANNOUNCE_AT, 0L) to sp.getBoolean(PREF_QUIET_PENDING, false)
+
+            override fun save(lastAnnounceAt: Long, quietPending: Boolean) {
+                sp.edit()
+                    .putLong(PREF_LAST_ANNOUNCE_AT, lastAnnounceAt)
+                    .putBoolean(PREF_QUIET_PENDING, quietPending)
+                    .commit()
+            }
+        }.also { store = it }
+    }
+
+    /** 进程启动后惰性加载一次，避免进程被杀导致 30 分钟去重 / 免打扰补播状态丢失 */
+    private fun ensureLoaded(ctx: Context) {
+        if (loaded) return
+        val (last, pending) = store(ctx).load()
+        lastAnnounceAt = last
+        quietPending = pending
+        loaded = true
+    }
+
+    private fun persist(ctx: Context) {
+        if (loaded) store(ctx).save(lastAnnounceAt, quietPending)
+    }
+
+    /** 上次真正播出声音的时间戳（0 = 本轮还没播过，持久化） */
     private var lastAnnounceAt: Long = 0L
 
-    /** 免打扰时段内本该播但被跳过，离开时段后补播一次 */
+    /** 免打扰时段内本该播但被跳过，离开时段后补播一次（持久化） */
     private var quietPending = false
+
+    /** 供定时哨兵读取免打扰待补播状态，决定是否需要继续保持周期唤醒 */
+    internal fun hasQuietPending(ctx: Context): Boolean {
+        ensureLoaded(ctx)
+        return quietPending
+    }
 
     /** 仅供单元测试观测播报次数（生产逻辑不依赖它） */
     internal var announceCount = 0
@@ -97,9 +143,10 @@ object LowBatteryAnnouncer {
         lastAnnounceAt == 0L || now - lastAnnounceAt >= REPEAT_INTERVAL_MS
 
     /** 结束本轮：充电、电量回升、系统 BATTERY_OKAY 时调用 */
-    private fun resetCycle() {
+    private fun resetCycle(ctx: Context) {
         lastAnnounceAt = 0L
         quietPending = false
+        persist(ctx)
     }
 
     /**
@@ -111,10 +158,11 @@ object LowBatteryAnnouncer {
     @Synchronized
     fun onBatteryChanged(ctx: Context, pct: Int, charging: Boolean): Boolean {
         if (pct < 0) return false
+        ensureLoaded(ctx)
         val now = clock()
         if (charging || pct >= RESET_THRESHOLD) {
             // 插上充电器 / 电量回升：停止重复提醒，本轮清零
-            resetCycle()
+            resetCycle(ctx)
             return false
         }
         // 迟滞带 [20,25)：只有「本轮从未播过、也没有待补播」时才拦截首次触发，
@@ -128,20 +176,35 @@ object LowBatteryAnnouncer {
 
     /** 系统 ACTION_BATTERY_LOW（仅部分 ROM 会投递到静态接收器） */
     @Synchronized
-    fun onSystemLowBattery(ctx: Context): Boolean = evaluate(ctx, clock())
+    fun onSystemLowBattery(ctx: Context): Boolean {
+        ensureLoaded(ctx)
+        return evaluate(ctx, clock())
+    }
 
     /** 系统 ACTION_BATTERY_OKAY：电量已恢复，本轮结束 */
     @Synchronized
-    fun onSystemBatteryOkay() = resetCycle()
+    fun onSystemBatteryOkay(ctx: Context) {
+        ensureLoaded(ctx)
+        resetCycle(ctx)
+    }
 
     /**
      * 免打扰 + 补播 + 30 分钟节奏的统一判定。
      * @return 本次是否真的播出了声音
      */
     private fun evaluate(ctx: Context, now: Long): Boolean {
+        if (now < lastAnnounceAt) {
+            // 系统时间被回拨：钳制锚点到当前时刻，既不立即重复播报，也不会永远卡住
+            lastAnnounceAt = now
+            persist(ctx)
+            return false
+        }
         if (isInQuietWindow(minuteOfDay(now))) {
             // 时段内静音：不播、不占用时间戳；记下待补播，离开后补一次
-            if (shouldAnnounce(now)) quietPending = true
+            if (shouldAnnounce(now)) {
+                quietPending = true
+                persist(ctx)
+            }
             return false
         }
         if (quietPending) {
@@ -149,12 +212,15 @@ object LowBatteryAnnouncer {
             quietPending = false
             if (speak(ctx)) {
                 lastAnnounceAt = now
+                persist(ctx)
                 return true
             }
+            persist(ctx)
             return false
         }
         if (shouldAnnounce(now) && speak(ctx)) {
             lastAnnounceAt = now
+            persist(ctx)
             return true
         }
         return false
@@ -180,8 +246,18 @@ object LowBatteryAnnouncer {
         return true
     }
 
-    /** 仅供单元测试复位进程内状态，避免用例间互相污染 */
+    /** 仅供单元测试复位进程内状态，切换到内存存储桩，避免污染真实偏好与用例间互相影响 */
     internal fun resetForTest() {
+        store = object : StateStore {
+            private var last = 0L
+            private var pending = false
+            override fun load(): Pair<Long, Boolean> = last to pending
+            override fun save(lastAnnounceAt: Long, quietPending: Boolean) {
+                last = lastAnnounceAt
+                pending = quietPending
+            }
+        }
+        loaded = true
         lastAnnounceAt = 0L
         quietPending = false
         announceCount = 0

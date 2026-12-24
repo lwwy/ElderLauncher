@@ -1,21 +1,55 @@
 # 改动记录
 
 > 仓库：`https://github.com/lwwy/ElderLauncher.git`
-> 当前本地主线：`main`
-> 记录范围：相对远程基线 `cee5b25` 待推送的 5 个本地提交。
+> 当前主线：`main`
 
 ## 当前状态
 
-- 最新本地提交：`71d65c6`
+- 最新版本：**1.5.7**（`versionCode = 55`），可直接覆盖安装 1.5.6（固定 debug 签名）
+- 最新提交：本次推送的 1.5.7 稳定性与功耗修复
 - 回滚标记点：
-  - `rollback-proximity-ready`：最新稳定点；
+  - `rollback-proximity-ready`：贴近保护改造前的稳定点；
   - `rollback-pre-proximity`：后续传感器预览改造前的备用点。
-- 最新单元测试：全部通过；debug 构建 BUILD SUCCESSFUL。
-- 应用包名：`com.example.elderlauncher`；版本：1.5.6（versionCode 54）。
+- 最新单元测试：202 项全部通过；`assembleDebug` BUILD SUCCESSFUL。
+- 应用包名：`com.example.elderlauncher`
 
 ---
 
-## 待提交：来电接通后默认开启免提
+## 1.5.7（versionCode 55）：稳定性与功耗修复
+
+覆盖安装 1.5.6 即可升级。本版集中修复 4 项状态/数据正确性问题、3 项一致性与功耗问题，并补充回归测试。
+
+### P0 修复
+
+| # | 问题 | 修复内容 |
+|---|---|---|
+| 1 | **通话预览污染真实来电界面** | `IncomingCallActivity` 抽出 `resetCallUiState()` 与 `enterPreview()`；`onNewIntent` 先无条件清除预览铃声、600ms 播报、自动接通/挂断任务、TTS、`mockState`、`btnAnswer.isClickable` 与贴近变暗，再按新 Intent 分流；真机分支显式 `mockMode=false`，按钮恢复真实接听/挂断。 |
+| 2 | **头像在点击「保存」前就已写入** | 相册/拍照回调改为只写 `cacheDir/pending_avatar_$slot.jpg` 待提交临时文件并在预览中优先显示；`save()` 仅在联系人写入成功后原子转正（同目录 `ATOMIC_MOVE`）；返回、系统返回键、删除时丢弃临时文件，不再出现「取消仍替换头像」或「新增取消留下孤立头像」。配置变更重建时临时文件仍可恢复。 |
+| 3 | **联系人排序可能姓名、号码与头像错配** | `LocalContacts.swap()` 加 `@Synchronized`：先做 `fa → tmp → fb` 的原子头像交换并带失败回滚，任一步失败立即中止、**不再吞异常继续改姓名/号码**；随后用单次 `sp.edit().commit()` 原子提交两条记录，提交失败回滚头像。`delete()` 的 `removeRecord()` 同步改为 `commit()`。 |
+| 4 | **快速拒接后仍播报「某某打来电话，请接听」** | `ElderInCallService.rejectCurrent()` 不再提前把 `current` 置空，仅执行 `call.disconnect()`，由 `onCallEnded()` 统一取消 600ms 延迟播报、停 TTS、关闭界面、清 `uiLaunchPending` 等标志；`disconnect()` 抛异常时兜底调用 `onCallEnded()`。 |
+
+### P1 一致性与功耗优化
+
+| # | 问题 | 修复内容 |
+|---|---|---|
+| 5 | **低电量提醒状态未持久化** | `lastAnnounceAt` 与 `quietPending` 持久化到 `elder_prefs`（`low_battery_last_announce_at`、`low_battery_quiet_pending`），惰性加载、每次变更 `commit()`；新增系统时间回拨钳制，避免进程重启后未满 30 分钟重复播报或 20~24% 迟滞带中断提醒。`resetForTest()` 改用内存存储桩，单测不污染真实偏好。 |
+| 6 | **通话计时不准** | `CallUiState.startedAtMillis` 与界面计时全链路改用 `SystemClock.elapsedRealtime()` 单调时钟；服务 Companion 保存首次收到 `STATE_ACTIVE` 的起点，服务实例重建不归零，`onCallEnded` 清零；不再受手动改时间、时区变化影响。Telecom 公开 API 无可靠真实接通时间戳，服务首次 `ACTIVE` 是可得的最早时点。 |
+| 7 | **满电/充电仍每 30 分钟无意义唤醒** | `LowBatteryAlarmScheduler` 新增 `needsSentinel()` / `updateSchedule()`：仅在功能开启、未充电且 `0 <= pct < 25` 或「免打扰待补播」时排哨兵，否则 `cancel()`（满电/充电 0 次唤醒，原最多约 48 次/天）。补齐桌面电量变化、开机/更新、设置页开关变化三个武装点。 |
+
+### 两项取舍
+
+- **计时不加 SharedPreferences 跨进程兜底**：单调时钟锚点需与具体 `Call` 绑定才安全，否则进程被杀后残留旧时间戳会污染下一通通话；同进程服务重建已由 Companion 静态字段覆盖。
+- **哨兵不保留 12 小时低频兜底**：彻底取消满电/充电唤醒。若 ROM 不投电量广播且桌面长期不在前台，跌破 20% 可能延迟到回桌面时由粘性 `ACTION_BATTERY_CHANGED` 立即武装。
+
+### 测试与验证
+
+- 新增 `StabilityFixesTest.kt`（7 组回归：预览后真实来电、头像取消/保存、排序对齐、快速拒接清理、低电量状态持久化与时间回拨、单调计时源码断言）；更新 `LowBatteryAlarmSchedulerTest.kt`（按需排程）。
+- `./gradlew testDebugUnitTest`：**202 tests completed, 0 failed**；`./gradlew assembleDebug`：**BUILD SUCCESSFUL**。
+- 改动 11 个业务文件 + 2 个测试文件；版本 `54 / 1.5.6` → `55 / 1.5.7`。
+
+---
+
+## 提交 `c05bd02`：来电接通后默认开启免提
 
 - 真机通话进入 `STATE_ACTIVE` 后，将音频路由切到 `ROUTE_SPEAKER`，与去电免提预览规则保持一致，便于老人免持听清。
 - 默认免提只对当前通话执行一次；用户随后手动切回听筒不会被再次强制切免提。
@@ -53,7 +87,7 @@
 - `./gradlew :app:assembleDebug --no-daemon`：debug APK 构建成功。
 - 当前环境无 adb 真机 / 模拟器；贴近熄屏、触摸禁用、远离恢复与提示音试听需在手机上验收。
 
-## 待提交：Telecom 通话链路诊断日志
+## Telecom 通话链路诊断日志（已提交）
 
 ### 改动范围
 

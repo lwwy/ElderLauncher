@@ -1,8 +1,9 @@
 package com.example.elderlauncher.ui
 
-import android.content.Intent
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -36,6 +37,9 @@ open class ContactEditActivity : AppCompatActivity() {
      */
     private var pendingCameraPath: String? = null
 
+    /** 待提交头像的临时文件路径：选图/拍照只写这里，点「保存」成功后才转正到正式头像 */
+    private var pendingAvatarPath: String? = null
+
     /** 相册选图：用 ActivityResult API，替代已废弃的 startActivityForResult */
     private val albumPicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -47,8 +51,7 @@ open class ContactEditActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.avatar_failed, Toast.LENGTH_SHORT).show()
             return@registerForActivityResult
         }
-        LocalContacts.saveAvatar(this, slot, bmp)
-        loadAvatarPreview()
+        setPendingAvatar(bmp)
     }
 
     /** 拍照：结果落在 FileProvider 提供的临时文件里，取回时按采样解码 */
@@ -71,11 +74,10 @@ open class ContactEditActivity : AppCompatActivity() {
             clearPendingCamera()
             return@registerForActivityResult
         }
-        // 拍照成功立即落盘到私有 avatars/ 目录：之后即使切后台、Activity 重建，
-        // onCreate 的 loadAvatarPreview 也能从磁盘把照片读回来，不会消失。
-        LocalContacts.saveAvatar(this, slot, bmp)
+        // 先写到待提交临时文件：只有点「保存」并成功写入联系人记录后才转正，
+        // 中途返回/删除联系人不会替换已有头像，也不会留下孤立头像文件。
+        setPendingAvatar(bmp)
         clearPendingCamera()
-        loadAvatarPreview()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +87,9 @@ open class ContactEditActivity : AppCompatActivity() {
         slot = intent.getIntExtra(EXTRA_SLOT, 0)
         // 恢复「正在等待拍照结果」的路径（Activity 在相机期间被回收重建时非空）
         pendingCameraPath = savedInstanceState?.getString(KEY_CAMERA_FILE)
+        // 待提交头像路径同样入实例状态；保存后转正、取消编辑时丢弃
+        pendingAvatarPath = savedInstanceState?.getString(KEY_PENDING_AVATAR_FILE)
+            ?: LocalContacts.pendingAvatarFile(this, slot).absolutePath
 
         val c = LocalContacts.get(this, slot)
         hasExisting = c != null
@@ -109,6 +114,24 @@ open class ContactEditActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingCameraPath?.let { outState.putString(KEY_CAMERA_FILE, it) }
+        val pendingAvatar = pendingAvatarPath?.let(::File) ?: LocalContacts.pendingAvatarFile(this, slot)
+        if (pendingAvatar.isFile) {
+            outState.putString(KEY_PENDING_AVATAR_FILE, pendingAvatar.absolutePath)
+        }
+    }
+
+    override fun onDestroy() {
+        // 返回键 / 返回按钮 / 删除后结束页面时丢弃未提交的头像；
+        // 配置变更（旋转屏幕）时 isFinishing=false，临时文件保留，重建后仍能显示预览。
+        if (isFinishing) LocalContacts.discardPendingAvatar(this, slot)
+        super.onDestroy()
+    }
+
+    /** 选图 / 拍照成功后只更新待提交头像与预览，不改动正式头像文件 */
+    private fun setPendingAvatar(bmp: Bitmap) {
+        LocalContacts.savePendingAvatar(this, slot, bmp)
+        pendingAvatarPath = LocalContacts.pendingAvatarFile(this, slot).absolutePath
+        loadAvatarPreview()
     }
 
     private fun loadAvatarPreview() {
@@ -116,7 +139,9 @@ open class ContactEditActivity : AppCompatActivity() {
         val placeholderTint = ColorStateList.valueOf(
             ContextCompat.getColor(this, R.color.settingsTextSecondary)
         )
-        val bmp = LocalContacts.loadAvatar(this, slot)
+        val pending = pendingAvatarPath?.let(::File)?.takeIf { it.isFile }
+        val bmp = pending?.let { LocalContacts.decodeFile(it.absolutePath) }
+            ?: LocalContacts.loadAvatar(this, slot)
         if (bmp != null) {
             // 真实头像：清除着色（否则照片会被灰色罩染成"空白"）
             img.imageTintList = null
@@ -201,7 +226,13 @@ open class ContactEditActivity : AppCompatActivity() {
             return
         }
         LocalContacts.set(this, slot, LocalContacts.Contact(name, phone))
-        Toast.makeText(this, R.string.contact_saved, Toast.LENGTH_SHORT).show()
+        // 联系人记录写入成功后，才把待提交头像原子转正为正式头像
+        val avatarOk = LocalContacts.commitPendingAvatar(this, slot)
+        Toast.makeText(
+            this,
+            if (avatarOk) R.string.contact_saved else R.string.avatar_failed,
+            Toast.LENGTH_SHORT
+        ).show()
         finish()
     }
 
@@ -228,5 +259,6 @@ open class ContactEditActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_SLOT = "slot"
         private const val KEY_CAMERA_FILE = "camera_pending_file"
+        private const val KEY_PENDING_AVATAR_FILE = "pending_avatar_file"
     }
 }
