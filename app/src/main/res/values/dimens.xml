@@ -14,7 +14,6 @@
     <dimen name="textCallerNumber">28sp</dimen> <!-- 来电大卡片：号码大字加粗 -->
     <dimen name="textLabel">18sp</dimen>     <!-- 小按钮、分区标题 -->
     <dimen name="textTiny">16sp</dimen>      <!-- 农历等辅助信息 -->
-    <dimen name="textCaption">14sp</dimen>   <!-- 说明文字 -->
 
     <!--
       圆角令牌：首页卡片刻意用 0dp 直角——与老人的"纸质相框"认知一致，

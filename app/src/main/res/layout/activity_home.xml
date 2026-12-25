@@ -147,10 +147,6 @@
                         android:textSize="@dimen/textBody"
                         android:textStyle="bold"
                         android:textColor="@android:color/white"
-                        android:shadowColor="#CC000000"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="3"
                         android:ellipsize="end"
                         android:maxLines="1" />
                 </FrameLayout>
@@ -195,10 +191,6 @@
                         android:textSize="@dimen/textBody"
                         android:textStyle="bold"
                         android:textColor="@android:color/white"
-                        android:shadowColor="#CC000000"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="3"
                         android:ellipsize="end"
                         android:maxLines="1" />
                 </FrameLayout>
@@ -250,10 +242,6 @@
                         android:textSize="@dimen/textBody"
                         android:textStyle="bold"
                         android:textColor="@android:color/white"
-                        android:shadowColor="#CC000000"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="3"
                         android:ellipsize="end"
                         android:maxLines="1" />
                 </FrameLayout>

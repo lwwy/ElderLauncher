@@ -5,13 +5,31 @@
 
 ## 当前状态
 
-- 最新版本：**1.5.9**（`versionCode = 57`），可直接覆盖安装 1.5.8（固定 debug 签名）
-- 最新提交：1.5.9 全仓复核修复与冗余清理
+- 最新版本：**1.6.0**（`versionCode = 58`），可直接覆盖安装 1.5.9（固定 debug 签名）
+- 最新提交：首页姓名描边回退与未使用资源清理
 - 回滚标记点：
   - `rollback-proximity-ready`：贴近保护改造前的稳定点；
   - `rollback-pre-proximity`：后续传感器预览改造前的备用点。
-- 最新单元测试：**214 项全部通过**；`lintDebug`（0 Error）与 `assembleDebug` BUILD SUCCESSFUL。
+- 最新单元测试：全部通过；`lintDebug`（0 Error）与 `assembleDebug` BUILD SUCCESSFUL。
 - 应用包名：`com.example.elderlauncher`；ABI：仅 `arm64-v8a`（自用，不上架）
+
+---
+
+## 1.6.0（versionCode 58）：姓名样式回退与冗余资源清理
+
+回退首页联系人姓名的黑色阴影描边，恢复原有纯文字样式，并清理 Lint 报告的未使用尺寸资源。可直接覆盖安装 1.5.9。
+
+### 调整
+
+- 移除三个首页联系人姓名 TextView 的黑色阴影描边；字号保持 `textBody = 20sp`，字重保持 `bold`，文字颜色与对齐方式不变。
+- 删除未使用的尺寸资源 `dimen/textCaption`。
+- 低电量回归测试固定到中午 12:00，避免夜间免打扰窗口造成时间相关失败；哨兵过期恢复断言改为校验未来触发时刻。
+
+### 验证
+
+- `testDebugUnitTest` 全部通过；`lintDebug` 0 Error；`assembleDebug` BUILD SUCCESSFUL。
+
+改动文件：`activity_home.xml`、`dimens.xml`、`LowBatteryAlarmSchedulerTest.kt`、`StabilityFixesTest.kt`、`app/build.gradle.kts`、`CHANGELOG.md`。
 
 ---
 

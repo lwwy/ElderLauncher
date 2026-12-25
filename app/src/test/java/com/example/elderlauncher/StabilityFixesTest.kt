@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.Calendar
 
 /**
  * 1.5.7 稳定性修复回归测试：
@@ -87,6 +88,13 @@ class StabilityFixesTest {
     private fun <T> writeStaticField(clazz: Class<*>, name: String, value: T) {
         clazz.getDeclaredField(name).apply { isAccessible = true }.set(null, value)
     }
+
+    private fun fixedNoon(): Long = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 12)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
 
     // ------------------------------------------------------------------ 1. 预览污染
 
@@ -277,7 +285,7 @@ class StabilityFixesTest {
     fun lowBatteryState_survivesProcessRestart() {
         switchAnnouncerToProductionStore()
         try {
-            val fixed = System.currentTimeMillis()
+            val fixed = fixedNoon()
             LowBatteryAnnouncer.clock = { fixed }
             assertTrue("首次低电量应播报", LowBatteryAnnouncer.onBatteryChanged(app, 18, false))
 
@@ -302,7 +310,7 @@ class StabilityFixesTest {
     fun lowBatteryState_clockRollback_doesNotAnnounceImmediately() {
         switchAnnouncerToProductionStore()
         try {
-            val fixed = System.currentTimeMillis()
+            val fixed = fixedNoon()
             LowBatteryAnnouncer.clock = { fixed }
             assertTrue("首次低电量应播报", LowBatteryAnnouncer.onBatteryChanged(app, 18, false))
 
