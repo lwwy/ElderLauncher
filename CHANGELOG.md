@@ -5,13 +5,30 @@
 
 ## 当前状态
 
-- 最新版本：**1.6.0**（`versionCode = 58`），可直接覆盖安装 1.5.9（固定 debug 签名）
-- 最新提交：首页姓名描边回退与未使用资源清理
+- 最新版本：**1.6.1**（`versionCode = 59`），可直接覆盖安装 1.6.0（固定 debug 签名）
+- 最新提交：首页日期与农历左缘对齐时间数字
 - 回滚标记点：
   - `rollback-proximity-ready`：贴近保护改造前的稳定点；
   - `rollback-pre-proximity`：后续传感器预览改造前的备用点。
 - 最新单元测试：全部通过；`lintDebug`（0 Error）与 `assembleDebug` BUILD SUCCESSFUL。
 - 应用包名：`com.example.elderlauncher`；ABI：仅 `arm64-v8a`（自用，不上架）
+
+---
+
+## 1.6.1（versionCode 59）：首页日期农历左缘对齐
+
+调整时间卡片中日期与农历的起始边距，使二者左缘与时间数字对齐；时间数字的字号、字重和位置保持不变。可直接覆盖安装 1.6.0。
+
+### 调整
+
+- 首页布局 `tvDate`、`tvLunar` 各增加 `4dp` 起始边距；`tvTime` 与“上午/下午”标签不改动。
+- 本次仅调整垂直时间块的两行辅助文字对齐，不新增资源，不改变联系人、电量卡片或业务逻辑。
+
+### 验证
+
+- `testDebugUnitTest` 全部通过；`lintDebug` 0 Error；`assembleDebug` BUILD SUCCESSFUL。
+
+改动文件：`activity_home.xml`、`app/build.gradle.kts`、`CHANGELOG.md`。
 
 ---
 

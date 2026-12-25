@@ -60,6 +60,7 @@
                     android:text=""
                     android:textSize="@dimen/textLabel"
                     android:textColor="@android:color/white"
+                    android:layout_marginStart="4dp"
                     android:layout_marginTop="2dp" />
 
                 <TextView
@@ -68,7 +69,8 @@
                     android:layout_height="wrap_content"
                     android:text=""
                     android:textSize="@dimen/textTiny"
-                    android:textColor="@android:color/white" />
+                    android:textColor="@android:color/white"
+                    android:layout_marginStart="4dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
