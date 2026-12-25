@@ -32,8 +32,11 @@
     <color name="ic_launcher_background">#4285F4</color>
     <color name="colorBatteryNormalBg">#2A2E37</color>
     <color name="colorBatteryNormalFg">#E3E2E6</color>
-    <color name="colorBatteryLow">#E5484D</color>
+    <color name="colorBatteryLow">#F87171</color>
     <color name="colorBatteryLowBg">#2A1518</color>
+    <color name="colorBatteryCharging">#4ADE80</color>
+    <color name="colorBatteryTrack">#1AFFFFFF</color>
+    <color name="colorBatteryStroke">#D8DCE3</color>
     <color name="colorTimeCard">#3A6088</color>
     <!-- 来电大卡片：接听绿 / 挂断红（适老化高对比，不跟随壁纸变色） -->
     <color name="callAnswerGreen">#2E9E5B</color>

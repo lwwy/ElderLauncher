@@ -49,13 +49,15 @@ internal class ContactsSection(private val activity: AppCompatActivity) {
             val bmp = LocalContacts.loadAvatar(activity, i)
             if (bmp != null) {
                 avatar.clearColorFilter()
+                avatar.background = null
                 avatar.setImageBitmap(bmp)
             } else {
                 avatar.setImageResource(R.drawable.ic_person)
                 avatar.setColorFilter(
-                    ContextCompat.getColor(activity, R.color.colorOnSurfaceVariant),
+                    ContextCompat.getColor(activity, R.color.settingsTextHint),
                     PorterDuff.Mode.SRC_IN
                 )
+                avatar.background = null
             }
 
             bindMoveButton(

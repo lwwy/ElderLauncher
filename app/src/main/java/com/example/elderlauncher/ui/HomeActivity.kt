@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
@@ -42,7 +45,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var tvLunar: TextView
     private lateinit var tvAmpm: TextView
     private lateinit var tvBattery: TextView
-    private lateinit var tvBatteryLabel: TextView
+    private lateinit var ivBattery: ImageView
     private lateinit var cardBattery: MaterialCardView
 
     // 右上角设置齿轮：声明为字段，供 onCreate 绑定点击、并在每次 onResume 重复应用显隐
@@ -60,6 +63,7 @@ class HomeActivity : AppCompatActivity() {
     private val placeholderIds = intArrayOf(
         R.id.ivPlaceholder1, R.id.ivPlaceholder2, R.id.ivPlaceholder3
     )
+
     private val phones = arrayOfNulls<String>(3)
 
     // 时间区连点 5 次进入设置（防误触的隐藏入口，照顾人可用）
@@ -144,12 +148,12 @@ class HomeActivity : AppCompatActivity() {
             val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
             val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
-            updateBattery(pct)
+            val plugged = (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+            updateBattery(pct, plugged)
             // ACTION_BATTERY_CHANGED 是粘性广播，动态注册时会立即回调一次，
             // 之后电量每变化也会回调。交给统一状态机做「30 分钟节奏 + 免打扰」判定，
             // 替代在 Android 8+ 基本收不到的静态 ACTION_BATTERY_LOW。
             // 同时缓存最新状态给整分 tick 复用（pct=-1 表示尚未取到有效电量，状态机会安全跳过）。
-            val plugged = (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
             lastBatteryPct = pct
             lastBatteryPlugged = plugged
             LowBatteryAnnouncer.onBatteryChanged(this@HomeActivity, pct, plugged)
@@ -195,7 +199,7 @@ class HomeActivity : AppCompatActivity() {
         tvLunar = findViewById(R.id.tvLunar)
         tvAmpm = findViewById(R.id.tvAmpm)
         tvBattery = findViewById(R.id.tvBattery)
-        tvBatteryLabel = findViewById(R.id.tvBatteryLabel)
+        ivBattery = findViewById(R.id.ivBattery)
         cardBattery = findViewById(R.id.cardBattery)
         CrashLogger.trace("findViewById 完成")
 
@@ -314,38 +318,37 @@ class HomeActivity : AppCompatActivity() {
             val img = findViewById<ImageView>(avatarIds[i])
             val placeholder = findViewById<ImageView>(placeholderIds[i])
             val contact = LocalContacts.get(this, i)
-            if (contact == null || contact.name.isEmpty()) {
-                // 空槽位只保留居中的小人像占位，不再显示「添加联系人」文字
+            val hasName = contact != null && contact.name.isNotEmpty()
+            val hasAvatar = LocalContacts.loadAvatar(this, i) != null
+            if (hasName) {
+                tv.text = contact!!.name
+                tv.visibility = View.VISIBLE
+                tv.background = null
+            } else {
                 tv.text = ""
                 tv.visibility = View.GONE
+                tv.background = null
+            }
+            if (hasAvatar) {
+                val bmp = LocalContacts.loadAvatar(this, i)
+                img.imageTintList = null
+                img.setImageBitmap(bmp)
+                img.visibility = View.VISIBLE
+                placeholder.visibility = View.GONE
+            } else {
                 img.setImageDrawable(null)
                 img.visibility = View.INVISIBLE
                 placeholder.visibility = View.VISIBLE
-                phones[i] = null
-            } else {
-                tv.text = contact.name
-                tv.visibility = View.VISIBLE
-                val bmp: Bitmap? = LocalContacts.loadAvatar(this, i)
-                if (bmp != null) {
-                    // 真实头像：铺满头像区，隐藏占位小人像
-                    img.imageTintList = null
-                    img.setImageBitmap(bmp)
-                    img.visibility = View.VISIBLE
-                    placeholder.visibility = View.GONE
-                } else {
-                    img.setImageDrawable(null)
-                    img.visibility = View.INVISIBLE
-                    placeholder.visibility = View.VISIBLE
-                }
-                phones[i] = contact.phone
             }
+            phones[i] = contact?.phone
         }
     }
 
-    /** 更新电量显示：低于 20% 用优雅的 Material 红提示，否则用桌面同色系的中性正常色 */
-    private fun updateBattery(pct: Int) {
+    /** 更新电量显示：≥20% 用绿色填充，低于 20% 用红色提示。 */
+    private fun updateBattery(pct: Int, charging: Boolean = false) {
         if (pct < 0) {
             tvBattery.text = "--"
+            ivBattery.setImageDrawable(null)
             return
         }
         tvBattery.text = pct.toString()
@@ -356,10 +359,59 @@ class HomeActivity : AppCompatActivity() {
         val bg = ContextCompat.getColor(
             this, if (low) R.color.colorBatteryLowBg else R.color.colorBatteryNormalBg
         )
+        val fillColor = when {
+            low -> ContextCompat.getColor(this, R.color.colorBatteryLow)
+            else -> ContextCompat.getColor(this, R.color.colorBatteryCharging)
+        }
         cardBattery.setCardBackgroundColor(bg)
         tvBattery.setTextColor(fg)
-        tvBatteryLabel.setTextColor(fg)
+        ivBattery.setImageBitmap(buildBatteryBitmap(pct, fillColor))
     }
+
+    /**
+     * 按 48×24 viewBox 绘制电池：外框与正极用描边色，内部轨道半透明，填充宽度 = 内腔 34px × 电量。
+     * 低电量填充不低于 2px，避免小电量时图标内容消失。
+     */
+    private fun buildBatteryBitmap(pct: Int, fillColor: Int): Bitmap {
+        val width = dpPx(44f)
+        val height = dpPx(22f)
+        val bitmap = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val stroke = ContextCompat.getColor(this, R.color.colorBatteryStroke)
+        val track = ContextCompat.getColor(this, R.color.colorBatteryTrack)
+
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = stroke
+            style = Paint.Style.STROKE
+            strokeWidth = dpPx(1.75f)
+        }
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = track }
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fillColor }
+
+        // 44×22 画布按原 48×24 比例缩放：内腔、外框与正极同步放大。
+        val inner = RectF(dpPx(3.67f), dpPx(4.58f), dpPx(34.83f), dpPx(17.42f))
+        val trackRect = RectF(inner)
+        canvas.drawRoundRect(trackRect, dpPx(2.5f), dpPx(2.5f), trackPaint)
+
+        val ratio = (pct.coerceIn(0, 100) / 100f).coerceAtLeast(0f)
+        val innerWidth = dpPx(30.83f)
+        val fillWidth = (innerWidth * ratio).coerceAtLeast(dpPx(2f))
+        val fill = RectF(inner.left, inner.top, inner.left + fillWidth, inner.bottom)
+        canvas.drawRoundRect(fill, dpPx(2.5f), dpPx(2.5f), fillPaint)
+
+        val frame = RectF(dpPx(0.92f), dpPx(1.83f), dpPx(37.58f), dpPx(20.17f))
+        canvas.drawRoundRect(frame, dpPx(4.58f), dpPx(4.58f), strokePaint)
+
+        // 右侧正极：收窄为 2.75px 宽、实心圆角小凸起，不再使用描边中空样式。
+        val terminal = RectF(dpPx(39.42f), dpPx(8.25f), dpPx(42.17f), dpPx(13.75f))
+        canvas.drawRoundRect(terminal, dpPx(1.5f), dpPx(1.5f), fillPaint.also {
+            it.color = stroke
+        })
+        return bitmap
+    }
+
+    private fun dpPx(value: Float): Float =
+        value * resources.displayMetrics.density
 
     private fun call(number: String) {
         if (number.isEmpty()) return
