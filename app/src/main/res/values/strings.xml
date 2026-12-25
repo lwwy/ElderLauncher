@@ -4,7 +4,6 @@
 
     <string name="home_settings">设置</string>
     <string name="home_battery">电量</string>
-    <string name="edit_contact_title">编辑联系人</string>
     <!-- 联系人编辑 -->
     <string name="edit_contact_title">编辑联系人</string>
     <string name="choose_avatar">点击头像或从下方选择图片</string>

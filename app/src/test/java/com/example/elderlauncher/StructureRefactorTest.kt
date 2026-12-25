@@ -184,6 +184,18 @@ class StructureRefactorTest {
     // ---------- 诊断日志（CrashLogger 拆分后） ----------
 
     @Test
+    fun valuesResourcesHaveNoDuplicateNames() {
+        val dir = java.io.File("src/main/res/values")
+        val pattern = Regex("<(string|dimen|style|color)\\s+name=\"([^\"]+)\"")
+        val dupes = mutableListOf<String>()
+        dir.listFiles { f -> f.name.endsWith(".xml") }?.forEach { f ->
+            val names = pattern.findAll(f.readText()).map { it.groupValues[2] }.toList()
+            names.groupBy { it }.filter { it.value.size > 1 }.keys.forEach { dupes += "${f.name}:$it" }
+        }
+        assertTrue("values 资源名不能重复（AAPT 会直接构建失败）：$dupes", dupes.isEmpty())
+    }
+
+    @Test
     fun diagnostics_reportStillBuiltAfterSplit() {
         val file = Diagnostics.exportDiagnostic(app)
         assertNotNull("拆分后导出诊断日志仍应成功", file)
