@@ -2,6 +2,7 @@ package com.example.elderlauncher.ui.settings
 
 import android.content.Intent
 import android.graphics.PorterDuff
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -17,8 +18,19 @@ import com.google.android.material.imageview.ShapeableImageView
  *
  * 从 [com.example.elderlauncher.ui.SettingsActivity] 拆出的独立职责块，行为与原实现一致。
  * 每次回到设置页都会重建列表，保证从编辑页修改的姓名/头像即时显示。
+ * 排序箭头默认隐藏，由页面右上角「排序」按钮切换（[toggleSorting]）。
  */
 internal class ContactsSection(private val activity: AppCompatActivity) {
+
+    /** 排序模式：为 true 时行内显示上移/下移箭头 */
+    private var sorting = false
+
+    /** 切换排序模式并重建列表，返回切换后的状态（供按钮文案同步） */
+    fun toggleSorting(): Boolean {
+        sorting = !sorting
+        buildRows()
+        return sorting
+    }
 
     /** 在设置页渲染 3 个常用联系人行（头像 + 名称 + 排序 + 编辑） */
     fun buildRows() {
@@ -70,7 +82,7 @@ internal class ContactsSection(private val activity: AppCompatActivity) {
         buildRows()
     }
 
-    /** 排序按钮的三个属性一起设：无障碍描述、可用状态、点击动作 */
+    /** 排序按钮的三个属性一起设：无障碍描述、可用状态、显隐（仅排序模式可见） */
     private fun bindMoveButton(
         btn: MaterialButton,
         labelRes: Int,
@@ -79,6 +91,7 @@ internal class ContactsSection(private val activity: AppCompatActivity) {
     ) {
         btn.contentDescription = activity.getString(labelRes)
         btn.isEnabled = enabled
+        btn.visibility = if (sorting) View.VISIBLE else View.GONE
         btn.setOnClickListener { onClick() }
     }
 }

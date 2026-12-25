@@ -40,6 +40,28 @@
                 android:textColor="@color/settingsTextPrimary"
                 android:textSize="24sp"
                 android:textStyle="bold" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- 排序开关：点击后才在每行右侧显示上移/下移箭头，平时列表更干净 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSort"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/sort"
+                android:textAllCaps="false"
+                android:textColor="@color/settingsTextPrimary"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <!-- 联系人行容器（id 供 ContactsSection 复用） -->

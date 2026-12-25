@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置页「常用联系人」的一行：头像 + 名称 + 上移/下移 + 编辑。
-  以前这一行是 SettingsActivity 里 80 行代码 new 出来的，
-  现在改为布局声明，样式调整不用再改 Kotlin。
+  设置页「常用联系人」的一行：圆角矩形头像 + 名称 + 上移/下移 + 铅笔编辑图标。
+  排序箭头默认 GONE（不是 INVISIBLE，避免右侧留白），由顶部「排序」按钮切换；
+  行内不再有 paddingEnd，让编辑图标的触摸区与容器 20dp 内边距对齐，和左侧头像对称。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -12,8 +12,7 @@
     android:gravity="center_vertical"
     android:minHeight="88dp"
     android:paddingTop="6dp"
-    android:paddingBottom="6dp"
-    android:paddingEnd="16dp">
+    android:paddingBottom="6dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/imgContactAvatar"
@@ -22,7 +21,7 @@
         android:layout_marginEnd="12dp"
         android:scaleType="centerCrop"
         android:src="@drawable/ic_person"
-        app:shapeAppearanceOverlay="@style/AvatarRounded" />
+        app:shapeAppearanceOverlay="@style/AvatarRoundedRect" />
 
     <TextView
         android:id="@+id/tvContactLabel"
@@ -39,17 +38,27 @@
         android:id="@+id/btnMoveUp"
         style="@style/MoveButton"
         android:contentDescription="@string/move_up"
-        android:text="@string/arrow_up" />
+        android:text="@string/arrow_up"
+        android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnMoveDown"
         style="@style/MoveButton"
         android:contentDescription="@string/move_down"
-        android:text="@string/arrow_down" />
+        android:text="@string/arrow_down"
+        android:visibility="gone" />
 
+    <!-- 编辑入口：铅笔图标，触摸区保持 48dp，文字描述交给无障碍 -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnEditContact"
-        style="@style/EditContactButton"
-        android:layout_marginStart="4dp"
-        android:text="@string/edit_contact" />
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="@dimen/touchTarget"
+        android:layout_height="@dimen/touchTarget"
+        android:padding="12dp"
+        android:contentDescription="@string/edit_contact"
+        app:icon="@drawable/ic_edit"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="24dp"
+        app:iconTint="@color/settingsTextPrimary" />
 </LinearLayout>

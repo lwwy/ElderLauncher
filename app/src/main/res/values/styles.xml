@@ -103,6 +103,12 @@
         <item name="cornerSize">@dimen/cornerNone</item>
     </style>
 
+    <!-- 设置页联系人列表头像：圆角矩形（首页相框卡片仍用直角 AvatarRounded） -->
+    <style name="AvatarRoundedRect">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/cornerAvatar</item>
+    </style>
+
     <!-- ==================== 设置页：浅色简洁列表（截图风格） ====================
          设置页由子女代配，用白底黑字的常规手机 UI，与首页老人化大字号刻意区分。
          单独浅色主题：避免全局深色主题下「浅色字 + 深色底」导致文字看着重合。 -->
@@ -239,22 +245,5 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">40dp</item>
         <item name="android:textSize">13sp</item>
-    </style>
-
-    <!-- 联系人行的「编辑」按钮：常规手机 UI 尺寸，描边中性色，去蓝底 -->
-    <style name="EditContactButton" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">36dp</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-        <item name="android:textColor">@color/settingsTextPrimary</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="strokeColor">@color/settingsSwitchTrackOff</item>
-        <item name="strokeWidth">1dp</item>
     </style>
 </resources>

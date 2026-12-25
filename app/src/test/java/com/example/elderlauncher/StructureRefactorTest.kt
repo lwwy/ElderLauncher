@@ -1,11 +1,15 @@
 package com.example.elderlauncher
 
 import android.app.Application
+import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.example.elderlauncher.core.Diagnostics
 import com.example.elderlauncher.data.LocalContacts
 import com.example.elderlauncher.ui.ContactsActivity
+import com.example.elderlauncher.ui.HomeActivity
 import com.google.android.material.button.MaterialButton
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -96,6 +100,84 @@ class StructureRefactorTest {
         val firstLabel = (container.getChildAt(0) as LinearLayout)
             .findViewById<android.widget.TextView>(R.id.tvContactLabel).text.toString()
         assertTrue("重建后的第一行应显示乙，实际：$firstLabel", firstLabel.contains("乙"))
+        controller.close()
+    }
+
+    @Test
+    fun settings_sortArrowsHiddenUntilSortTapped() {
+        val controller = Robolectric.buildActivity(ContactsActivity::class.java).setup()
+        val activity = controller.get()
+        val container = activity.findViewById<LinearLayout>(R.id.favContainer)
+
+        val row = container.getChildAt(0)
+        assertEquals(
+            "默认不应显示上移箭头",
+            View.GONE,
+            row.findViewById<MaterialButton>(R.id.btnMoveUp).visibility
+        )
+        assertEquals(
+            "默认不应显示下移箭头",
+            View.GONE,
+            row.findViewById<MaterialButton>(R.id.btnMoveDown).visibility
+        )
+
+        val btnSort = activity.findViewById<MaterialButton>(R.id.btnSort)
+        assertEquals("排序按钮默认文案", activity.getString(R.string.sort), btnSort.text.toString())
+        btnSort.performClick()
+
+        val sortedRow = container.getChildAt(0)
+        assertEquals(
+            "点排序后应显示上移箭头",
+            View.VISIBLE,
+            sortedRow.findViewById<MaterialButton>(R.id.btnMoveUp).visibility
+        )
+        assertEquals(
+            "点排序后应显示下移箭头",
+            View.VISIBLE,
+            sortedRow.findViewById<MaterialButton>(R.id.btnMoveDown).visibility
+        )
+        assertEquals(
+            "排序模式中文案应切换为完成",
+            activity.getString(R.string.sort_done),
+            btnSort.text.toString()
+        )
+        controller.close()
+    }
+
+    @Test
+    fun settings_editEntryIsIconWithoutText() {
+        val controller = Robolectric.buildActivity(ContactsActivity::class.java).setup()
+        val activity = controller.get()
+        val container = activity.findViewById<LinearLayout>(R.id.favContainer)
+        val edit = container.getChildAt(0).findViewById<MaterialButton>(R.id.btnEditContact)
+
+        assertTrue("编辑入口不应再有文字", edit.text.isNullOrEmpty())
+        assertEquals(
+            "编辑图标触摸区应保持 48dp",
+            activity.resources.getDimensionPixelSize(R.dimen.touchTarget),
+            edit.layoutParams.width
+        )
+        assertEquals(
+            "编辑入口应有无障碍描述",
+            activity.getString(R.string.edit_contact),
+            edit.contentDescription.toString()
+        )
+        controller.close()
+    }
+
+    @Test
+    fun home_emptyCardShowsOnlyPlaceholder() {
+        val controller = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        val activity = controller.get()
+
+        val name = activity.findViewById<TextView>(R.id.tvName1)
+        assertEquals("空槽位不显示任何文字", "", name.text.toString())
+        assertEquals("空槽位姓名文字应隐藏", View.GONE, name.visibility)
+        assertEquals(
+            "空槽位应保留居中的占位头像",
+            View.VISIBLE,
+            activity.findViewById<ImageView>(R.id.ivPlaceholder1).visibility
+        )
         controller.close()
     }
 

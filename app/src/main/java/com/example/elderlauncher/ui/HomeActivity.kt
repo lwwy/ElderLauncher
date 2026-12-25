@@ -315,14 +315,16 @@ class HomeActivity : AppCompatActivity() {
             val placeholder = findViewById<ImageView>(placeholderIds[i])
             val contact = LocalContacts.get(this, i)
             if (contact == null || contact.name.isEmpty()) {
-                tv.text = getString(R.string.contact_add)
-                // 无联系人：隐藏铺满的背景层，只显示居中的小人像 + 姓名
+                // 空槽位只保留居中的小人像占位，不再显示「添加联系人」文字
+                tv.text = ""
+                tv.visibility = View.GONE
                 img.setImageDrawable(null)
                 img.visibility = View.INVISIBLE
                 placeholder.visibility = View.VISIBLE
                 phones[i] = null
             } else {
                 tv.text = contact.name
+                tv.visibility = View.VISIBLE
                 val bmp: Bitmap? = LocalContacts.loadAvatar(this, i)
                 if (bmp != null) {
                     // 真实头像：铺满头像区，隐藏占位小人像
