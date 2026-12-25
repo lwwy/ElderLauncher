@@ -10,15 +10,15 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:minHeight="88dp"
+    android:minHeight="92dp"
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/imgContactAvatar"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:layout_marginEnd="12dp"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginEnd="20dp"
         android:scaleType="centerCrop"
         android:src="@drawable/ic_person"
         app:shapeAppearanceOverlay="@style/AvatarRoundedRect" />
@@ -30,7 +30,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textSize="16sp"
+        android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface" />
 

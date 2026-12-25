@@ -5,13 +5,31 @@
 
 ## 当前状态
 
-- 最新版本：**1.6.1**（`versionCode = 59`），可直接覆盖安装 1.6.0（固定 debug 签名）
-- 最新提交：首页日期与农历左缘对齐时间数字
+- 最新版本：**1.6.2**（`versionCode = 60`），可直接覆盖安装 1.6.1（固定 debug 签名）
+- 最新提交：通话头像与常用联系人列表视觉比例优化
 - 回滚标记点：
   - `rollback-proximity-ready`：贴近保护改造前的稳定点；
   - `rollback-pre-proximity`：后续传感器预览改造前的备用点。
 - 最新单元测试：全部通过；`lintDebug`（0 Error）与 `assembleDebug` BUILD SUCCESSFUL。
 - 应用包名：`com.example.elderlauncher`；ABI：仅 `arm64-v8a`（自用，不上架）
+
+---
+
+## 1.6.2（versionCode 60）：通话头像与联系人列表比例优化
+
+放大通话界面头像，并调整常用联系人列表的头像、姓名字号与横向间距，使列表视觉更舒展；排序按钮触摸目标保持 `48dp` 不变。可直接覆盖安装 1.6.1。
+
+### 调整
+
+- 通话界面头像 `callAvatarSize` 由 `156dp` 调整为 `176dp`，来电、去电拨号中、通话中共用。
+- 常用联系人列表头像由 `72dp` 调整为 `80dp`；姓名由 `16sp` 调整为 `18sp` 并保持加粗；头像与姓名间距由 `12dp` 调整为 `20dp`，行高同步放宽。
+- 排序箭头触摸区仍保持 `48dp × 48dp`，未改动排序按钮行为与业务逻辑。
+
+### 验证
+
+- `testDebugUnitTest` 全部通过；`lintDebug` 0 Error；`assembleDebug` BUILD SUCCESSFUL。
+
+改动文件：`item_contact_row.xml`、`dimens.xml`、`app/build.gradle.kts`、`CHANGELOG.md`。
 
 ---
 

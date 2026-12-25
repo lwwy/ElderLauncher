@@ -28,7 +28,7 @@
     <dimen name="contactCardSize">176dp</dimen>
 
     <!-- 通话界面联系人头像：来电、去电拨号中、通话中共用 -->
-    <dimen name="callAvatarSize">156dp</dimen>
+    <dimen name="callAvatarSize">176dp</dimen>
 
     <!-- 无障碍最小触摸目标（M3 规范 48dp） -->
     <dimen name="touchTarget">48dp</dimen>
